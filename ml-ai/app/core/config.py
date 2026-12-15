@@ -20,6 +20,12 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Experimental shadow ML configuration (disabled by default)
+    shadow_ml_enabled: bool = False
+    shadow_api_token: str = ""
+    shadow_model_path: str = "models/experimental/delhi_lst_v1/B_surface_era5_rf.joblib"
+    shadow_max_zones_per_request: int = 200
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

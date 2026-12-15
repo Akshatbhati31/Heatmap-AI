@@ -1,0 +1,115 @@
+{
+  "model_version": "delhi_lst_xgb_era5_v1_experimental",
+  "model_identifier": "D_surface_era5_xgb",
+  "model_type": "sklearn.pipeline.Pipeline(StandardScaler + xgboost.XGBRegressor)",
+  "experimental_status": "experimental_low_memory_reproduction",
+  "created_utc": "2026-12-15T17:49:07.699048+00:00",
+  "artifact_filename": "D_surface_era5_xgb.joblib",
+  "artifact_size_bytes": 251301,
+  "artifact_size_mb": 0.2397,
+  "feature_count": 27,
+  "feature_names": [
+    "ndvi",
+    "ndbi",
+    "vegetation_pct",
+    "built_up_pct",
+    "vegetation_deficit_pct",
+    "other_cover_pct",
+    "built_to_veg_ratio",
+    "ndbi_ndvi_diff",
+    "month_sin",
+    "month_cos",
+    "day_of_year_sin",
+    "day_of_year_cos",
+    "season_winter",
+    "season_spring",
+    "season_summer",
+    "season_autumn",
+    "met_air_temp_c",
+    "met_dewpoint_c",
+    "met_relative_humidity_pct",
+    "met_solar_rad_wm2",
+    "met_surface_pressure_hpa",
+    "met_wind_speed_mps",
+    "met_wind_u10_mps",
+    "met_wind_v10_mps",
+    "met_precip_24h_mm",
+    "met_air_temp_24h_mean_c",
+    "met_diurnal_temp_range_24h_c"
+  ],
+  "required_units": {
+    "land_surface_temp_c": "\u00b0C",
+    "ndvi": "unitless [-1, 1]",
+    "ndbi": "unitless [-1, 1]",
+    "vegetation_pct": "% [0, 100]",
+    "built_up_pct": "% [0, 100]",
+    "met_air_temp_c": "\u00b0C",
+    "met_dewpoint_c": "\u00b0C",
+    "met_relative_humidity_pct": "% [0, 100]",
+    "met_solar_rad_wm2": "W/m\u00b2",
+    "met_surface_pressure_hpa": "hPa",
+    "met_wind_speed_mps": "m/s"
+  },
+  "training_data_provenance": {
+    "dataset": "ml-ai/data/processed/delhi/delhi_expanded_landsat.parquet",
+    "split_manifest": "ml-ai/data/manifests/delhi_temporal_split_manifest.csv",
+    "total_rows": 111626,
+    "train_rows": 66735,
+    "calibration_rows": 21969,
+    "test_rows": 22922,
+    "synthetic_rows": 0,
+    "study_area": "Delhi NCT (EPSG:32643, 1 km analytical grid)"
+  },
+  "training_split_info": {
+    "strategy": "strict_chronological_date_split",
+    "train_dates_count": 43,
+    "train_date_range": [
+      "2020-03-13T05:18:43.647998Z",
+      "2023-11-09T05:19:01.724811Z"
+    ],
+    "calibration_dates_count": 14,
+    "calibration_date_range": [
+      "2024-02-29T05:19:00.143582Z",
+      "2025-09-11T05:19:04.314944Z"
+    ],
+    "test_dates_count": 15,
+    "test_date_range": [
+      "2025-09-26T05:25:16.186764Z",
+      "2026-11-01T05:18:56.656395Z"
+    ],
+    "conformal_q90_global_c": 5.1915,
+    "conformal_mean_interval_width_c": 10.383
+  },
+  "hyperparameters": {
+    "n_estimators": 160,
+    "max_depth": 6,
+    "learning_rate": 0.08,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85,
+    "reg_alpha": 0.1,
+    "reg_lambda": 1.0,
+    "random_state": 42,
+    "n_jobs": -1,
+    "verbosity": 0
+  },
+  "reproduction_train_time_ms": 721.45,
+  "original_phase_4_9_metrics": {
+    "validation_regime": "strict_chronological",
+    "model_name": "D_surface_era5_xgb",
+    "mae": 2.302832,
+    "rmse": 2.900867,
+    "r2": 0.863423,
+    "train_time_ms": 581.53,
+    "inference_time_ms": 12.75,
+    "train_rows": 66735,
+    "test_rows": 22922
+  },
+  "validation_disclaimer": "Artifact reproduction only: re-exporting D_surface_era5_xgb using the Phase 4.9 procedure does not independently validate or establish new accuracy claims beyond the preserved Phase 4.8/4.9 evaluation.",
+  "known_limitations": [
+    "Delhi NCT 1 km grid only; not validated at 100 m or across other Indian cities.",
+    "Requires historical ERA5 reanalysis inputs at overpass time; not a forecasting model.",
+    "Seasonal conformal calibration on 14 calibration dates has limited monsoon sample size.",
+    "Chronological RMSE (2.9009 C) is higher than B_surface_era5_rf (2.7481 C) in Phase 4.9.",
+    "Split-conformal interval width is global (+/- q90_global_c), not conditional per zone."
+  ]
+}
