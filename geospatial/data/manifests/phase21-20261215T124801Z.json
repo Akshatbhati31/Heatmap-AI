@@ -1,0 +1,314 @@
+{
+  "manifest_version": "1.0",
+  "study_area": {
+    "name": "Delhi Hauz Khas (Phase 2.1 smoke)",
+    "bbox": {
+      "west": 77.185,
+      "south": 28.535,
+      "east": 77.225,
+      "north": 28.575
+    },
+    "crs": "EPSG:4326",
+    "approx_area_km2": 17.42,
+    "rationale": "Dense urban (Hauz Khas Village/Enclave), Deer Park vegetation, Hauz Khas lake water, paved roads and open land inside one ~4 km x 4 km box; explicit coordinates are the reproducible fallback."
+  },
+  "provider": "Microsoft Planetary Computer (public STAC)",
+  "stac_endpoint": "https://planetarycomputer.microsoft.com/api/stac/v1",
+  "query_windows": {
+    "landsat": [
+      "2025-04-01T00:00:00Z",
+      "2025-06-30T23:59:59Z"
+    ],
+    "sentinel2": [
+      "2025-05-14T05:24:28.719489Z",
+      "2025-05-28T05:24:28.719489Z"
+    ]
+  },
+  "collections": {
+    "landsat": "landsat-c2-l2",
+    "sentinel2": "sentinel-2-l2a"
+  },
+  "scenes": {
+    "landsat": {
+      "scene_id": "LC08_L2SP_147040_20250521_02_T1",
+      "collection": "landsat-c2-l2",
+      "acquisition_date": "2025-05-21T05:24:28.719489Z",
+      "cloud_cover_pct": 0.0,
+      "platform": "landsat-8",
+      "instruments": [
+        "oli",
+        "tirs"
+      ],
+      "supports_thermal": true,
+      "data_source": "USGS/NASA Landsat Collection 2 Level-2 via Microsoft Planetary Computer (LC08_L2SP_147040_20250521_02_T1)",
+      "bbox": [
+        75.1927777714702,
+        27.801104662306905,
+        77.55490531004958,
+        29.919805337693095
+      ],
+      "assets": [
+        {
+          "role": "thermal",
+          "asset_key": "lwir11",
+          "href": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2025/147/040/LC08_L2SP_147040_20250521_20250529_02_T1/LC08_L2SP_147040_20250521_20250529_02_T1_ST_B10.TIF",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 7591,
+            "height": 7741,
+            "resolution_m": 100.0,
+            "nodata": 0,
+            "scale": 0.00341802,
+            "offset": 149.0,
+            "data_type": "uint16"
+          }
+        },
+        {
+          "role": "red",
+          "asset_key": "red",
+          "href": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2025/147/040/LC08_L2SP_147040_20250521_20250529_02_T1/LC08_L2SP_147040_20250521_20250529_02_T1_SR_B4.TIF",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 7591,
+            "height": 7741,
+            "resolution_m": 30.0,
+            "nodata": 0,
+            "scale": 2.75e-05,
+            "offset": -0.2,
+            "data_type": "uint16"
+          }
+        },
+        {
+          "role": "nir",
+          "asset_key": "nir08",
+          "href": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2025/147/040/LC08_L2SP_147040_20250521_20250529_02_T1/LC08_L2SP_147040_20250521_20250529_02_T1_SR_B5.TIF",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 7591,
+            "height": 7741,
+            "resolution_m": 30.0,
+            "nodata": 0,
+            "scale": 2.75e-05,
+            "offset": -0.2,
+            "data_type": "uint16"
+          }
+        },
+        {
+          "role": "swir1",
+          "asset_key": "swir16",
+          "href": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2025/147/040/LC08_L2SP_147040_20250521_20250529_02_T1/LC08_L2SP_147040_20250521_20250529_02_T1_SR_B6.TIF",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 7591,
+            "height": 7741,
+            "resolution_m": 30.0,
+            "nodata": 0,
+            "scale": 2.75e-05,
+            "offset": -0.2,
+            "data_type": "uint16"
+          }
+        },
+        {
+          "role": "qa",
+          "asset_key": "qa_pixel",
+          "href": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2025/147/040/LC08_L2SP_147040_20250521_20250529_02_T1/LC08_L2SP_147040_20250521_20250529_02_T1_QA_PIXEL.TIF",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 7591,
+            "height": 7741,
+            "resolution_m": 30.0,
+            "nodata": 1,
+            "scale": 1.0,
+            "offset": 0.0,
+            "data_type": "uint16"
+          }
+        }
+      ]
+    },
+    "sentinel2": {
+      "scene_id": "S2B_MSIL2A_20250523T052649_R105_T43RGM_20250523T073847",
+      "collection": "sentinel-2-l2a",
+      "acquisition_date": "2025-05-23T05:26:49.024000Z",
+      "cloud_cover_pct": 0.002837,
+      "platform": "Sentinel-2B",
+      "instruments": [
+        "msi"
+      ],
+      "supports_thermal": false,
+      "data_source": "ESA Copernicus Sentinel-2 Level-2A via Microsoft Planetary Computer (S2B_MSIL2A_20250523T052649_R105_T43RGM_20250523T073847)",
+      "bbox": [
+        77.0320156,
+        27.9011925,
+        78.1760833,
+        28.9126601
+      ],
+      "assets": [
+        {
+          "role": "red",
+          "asset_key": "B04",
+          "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/43/R/GM/2025/05/23/S2B_MSIL2A_20250523T052649_N0511_R105_T43RGM_20250523T073847.SAFE/GRANULE/L2A_T43RGM_A042888_20250523T053913/IMG_DATA/R10m/T43RGM_20250523T052649_B04_10m.tif",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 10980,
+            "height": 10980,
+            "resolution_m": 10.0,
+            "nodata": 0,
+            "scale": 0.0001,
+            "offset": 0.0,
+            "data_type": "uint16"
+          }
+        },
+        {
+          "role": "nir",
+          "asset_key": "B08",
+          "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/43/R/GM/2025/05/23/S2B_MSIL2A_20250523T052649_N0511_R105_T43RGM_20250523T073847.SAFE/GRANULE/L2A_T43RGM_A042888_20250523T053913/IMG_DATA/R10m/T43RGM_20250523T052649_B08_10m.tif",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 10980,
+            "height": 10980,
+            "resolution_m": 10.0,
+            "nodata": 0,
+            "scale": 0.0001,
+            "offset": 0.0,
+            "data_type": "uint16"
+          }
+        },
+        {
+          "role": "swir1",
+          "asset_key": "B11",
+          "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/43/R/GM/2025/05/23/S2B_MSIL2A_20250523T052649_N0511_R105_T43RGM_20250523T073847.SAFE/GRANULE/L2A_T43RGM_A042888_20250523T053913/IMG_DATA/R20m/T43RGM_20250523T052649_B11_20m.tif",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 5490,
+            "height": 5490,
+            "resolution_m": 20.0,
+            "nodata": 0,
+            "scale": 0.0001,
+            "offset": 0.0,
+            "data_type": "uint16"
+          }
+        },
+        {
+          "role": "qa",
+          "asset_key": "SCL",
+          "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/43/R/GM/2025/05/23/S2B_MSIL2A_20250523T052649_N0511_R105_T43RGM_20250523T073847.SAFE/GRANULE/L2A_T43RGM_A042888_20250523T053913/IMG_DATA/R20m/T43RGM_20250523T052649_SCL_20m.tif",
+          "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+          "raster": {
+            "epsg": 32643,
+            "width": 5490,
+            "height": 5490,
+            "resolution_m": 20.0,
+            "nodata": 0,
+            "scale": 1.0,
+            "offset": 0.0,
+            "data_type": "uint8"
+          }
+        }
+      ]
+    },
+    "temporal_difference_days": 2.002
+  },
+  "window_reads": [
+    {
+      "scene_id": "LC08_L2SP_147040_20250521_02_T1",
+      "role": "thermal",
+      "asset_key": "lwir11",
+      "width": 134,
+      "height": 151,
+      "valid_count": 20234,
+      "nodata_count": 0,
+      "duration_s": 1.908
+    },
+    {
+      "scene_id": "LC08_L2SP_147040_20250521_02_T1",
+      "role": "red",
+      "asset_key": "red",
+      "width": 134,
+      "height": 151,
+      "valid_count": 20234,
+      "nodata_count": 0,
+      "duration_s": 0.907
+    },
+    {
+      "scene_id": "LC08_L2SP_147040_20250521_02_T1",
+      "role": "nir",
+      "asset_key": "nir08",
+      "width": 134,
+      "height": 151,
+      "valid_count": 20234,
+      "nodata_count": 0,
+      "duration_s": 0.893
+    },
+    {
+      "scene_id": "LC08_L2SP_147040_20250521_02_T1",
+      "role": "swir1",
+      "asset_key": "swir16",
+      "width": 134,
+      "height": 151,
+      "valid_count": 20234,
+      "nodata_count": 0,
+      "duration_s": 0.975
+    },
+    {
+      "scene_id": "S2B_MSIL2A_20250523T052649_R105_T43RGM_20250523T073847",
+      "role": "red",
+      "asset_key": "B04",
+      "width": 400,
+      "height": 451,
+      "valid_count": 180400,
+      "nodata_count": 0,
+      "duration_s": 4.118
+    },
+    {
+      "scene_id": "S2B_MSIL2A_20250523T052649_R105_T43RGM_20250523T073847",
+      "role": "nir",
+      "asset_key": "B08",
+      "width": 400,
+      "height": 451,
+      "valid_count": 180400,
+      "nodata_count": 0,
+      "duration_s": 2.397
+    },
+    {
+      "scene_id": "S2B_MSIL2A_20250523T052649_R105_T43RGM_20250523T073847",
+      "role": "swir1",
+      "asset_key": "B11",
+      "width": 200,
+      "height": 226,
+      "valid_count": 45200,
+      "nodata_count": 0,
+      "duration_s": 1.652
+    }
+  ],
+  "previews": [
+    {
+      "file": "data/previews/landsat-thermal.png",
+      "sha256": "acf1e0a969b14f44d2aa84287d46640c1232b94b56ee2ce99fcbecb8b0205d15",
+      "source": "landsat-thermal"
+    },
+    {
+      "file": "data/previews/landsat-red.png",
+      "sha256": "1cf68f09f68775ac2ea64f3b521a5e18014a83a4da551fdab4739a82c50a65f5",
+      "source": "landsat-red"
+    },
+    {
+      "file": "data/previews/sentinel2-red.png",
+      "sha256": "583fd8a620e6ba493cdfb11dbb09a4c8c52dbac5ff913490bab9937de803c788",
+      "source": "sentinel2-red"
+    }
+  ],
+  "execution_timestamp": "2026-12-15T12:48:01.973230Z",
+  "limitations": [
+    "Preliminary checks only (Phase 2.1): no radiometric scaling, QA masking, alignment or resampling validation (Phase 2.2 scope).",
+    "Landsat ST_B10 is distributed on a 30 m grid; native thermal resolution is 100 m.",
+    "Historical scene (May 2025) retrieved from the provider; not a current temperature."
+  ]
+}
