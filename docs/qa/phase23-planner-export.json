@@ -1,0 +1,95 @@
+{
+  "analysis_id": "analysis_de656c5665a4",
+  "city": "Delhi",
+  "exported_at": "2026-12-15T13:55:32.074Z",
+  "source_analysis_generated_at": "2026-12-15T13:51:55.319598+00:00",
+  "data_source": "USGS/NASA Landsat Collection 2 Level-2 via Microsoft Planetary Computer (LC08_L2SP_147040_20261031_02_T1) + ESA Copernicus Sentinel-2 Level-2A via Microsoft Planetary Computer (S2B_MSIL2A_20261025T052909_R105_T43RGM_20261025T073719)",
+  "data_mode": "live",
+  "scientific_metadata": {
+    "thermal_scene_id": "LC08_L2SP_147040_20261031_02_T1",
+    "thermal_acquisition_date": "2026-10-31T05:25:08.819484Z",
+    "thermal_cloud_cover_pct": 0.01,
+    "optical_scene_id": "S2B_MSIL2A_20261025T052909_R105_T43RGM_20261025T073719",
+    "optical_acquisition_date": "2026-10-25T05:29:09.024000Z",
+    "optical_cloud_cover_pct": 0.000226,
+    "temporal_diff_days": 5.997219855138889,
+    "science_quality_status": "ok",
+    "warnings": [],
+    "quality_counts": {
+      "total_pixels": 158208,
+      "thermal_valid": 158137,
+      "optical_valid": 158190,
+      "both_valid": 158119,
+      "thermal_valid_pct": 100,
+      "optical_valid_pct": 100,
+      "valid_pixel_pct": 99.9
+    },
+    "processing_resolution_m": 55.04854368932038,
+    "thermal_native_resolution_m": 100,
+    "zones_requested": 9,
+    "zones_returned": 9,
+    "zones_excluded": 0,
+    "primary_scene_id": "LC08_L2SP_147040_20261031_02_T1",
+    "supplemental_scene_id": "S2B_MSIL2A_20261025T052909_R105_T43RGM_20261025T073719",
+    "s2_processing_baseline": "05.13",
+    "min_zone_valid_coverage_pct": 10,
+    "stac_temporal_match_days": 7
+  },
+  "disclaimer": "Satellite-derived land-surface temperature and spectral indices are screening estimates subject to cloud cover, atmospheric effects, and sensor resolution. Land-surface temperature is not human-level air temperature.",
+  "action_count": 2,
+  "actions": [
+    {
+      "action_id": "tree_plantation",
+      "action": "Increase tree cover and shaded canopy",
+      "priority": "medium",
+      "rank_within_zone": 1,
+      "reason": "Vegetation covers only 33.0% of the zone and NDVI is 0.20. Adding appropriately sited canopy can increase shade and evapotranspiration where planting space and water are available.",
+      "evidence": [
+        "NDVI 0.20",
+        "Vegetation coverage 33.0%",
+        "LST 28.2°C"
+      ],
+      "implementation_complexity": null,
+      "complexity_note": "Not estimated. Requires a site survey, land/structural assessment and local planning review.",
+      "zone": {
+        "id": "zone_001",
+        "name": "Zone 01 · North-West",
+        "priority_score": 40,
+        "priority_level": "moderate",
+        "metrics": {
+          "land_surface_temp_c": 28.2,
+          "ndvi": 0.2,
+          "ndbi": 0.04,
+          "vegetation_pct": 33,
+          "built_up_pct": 78
+        }
+      }
+    },
+    {
+      "action_id": "permeable_surfaces",
+      "action": "Replace selected paving with permeable surfaces",
+      "priority": "medium",
+      "rank_within_zone": 2,
+      "reason": "Built-up cover is 78.0% and NDBI is 0.04. Permeable surfaces offer a modest heat and stormwater co-benefit; a quantified cooling effect is not assumed.",
+      "evidence": [
+        "Built-up coverage 78.0%",
+        "NDBI 0.04"
+      ],
+      "implementation_complexity": null,
+      "complexity_note": "Not estimated. Requires a site survey, land/structural assessment and local planning review.",
+      "zone": {
+        "id": "zone_001",
+        "name": "Zone 01 · North-West",
+        "priority_score": 40,
+        "priority_level": "moderate",
+        "metrics": {
+          "land_surface_temp_c": 28.2,
+          "ndvi": 0.2,
+          "ndbi": 0.04,
+          "vegetation_pct": 33,
+          "built_up_pct": 78
+        }
+      }
+    }
+  ]
+}

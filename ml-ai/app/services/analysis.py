@@ -48,6 +48,20 @@ class FeatureProperties(BaseModel):
     acquisition_date: str | None = None
     data_quality: str = "unknown"
     is_synthetic: bool = False
+    valid_pixel_pct: float | None = Field(default=None, ge=0, le=100)
+    lst_median_c: float | None = Field(default=None, ge=-30, le=80)
+    lst_std_c: float | None = Field(default=None, ge=0, le=100)
+    lst_min_c: float | None = Field(default=None, ge=-30, le=80)
+    lst_max_c: float | None = Field(default=None, ge=-30, le=80)
+    lst_p10_c: float | None = Field(default=None, ge=-30, le=80)
+    lst_p90_c: float | None = Field(default=None, ge=-30, le=80)
+    thermal_valid_count: int | None = Field(default=None, ge=0)
+    optical_valid_count: int | None = Field(default=None, ge=0)
+    valid_pixel_count: int | None = Field(default=None, ge=0)
+    zone_pixel_count: int | None = Field(default=None, ge=0)
+    optical_acquisition_date: str | None = None
+    temporal_diff_days: float | None = Field(default=None, ge=0)
+    science_quality_status: str | None = None
 
 
 def _require_feature_collection(payload: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -110,6 +124,20 @@ def _build_zone(feature: dict[str, Any], metadata: dict[str, Any]) -> ZoneAnalys
         data_quality=properties.data_quality,
         acquisition_date=properties.acquisition_date,
         is_synthetic=properties.is_synthetic,
+        valid_pixel_pct=properties.valid_pixel_pct,
+        lst_median_c=properties.lst_median_c,
+        lst_std_c=properties.lst_std_c,
+        lst_min_c=properties.lst_min_c,
+        lst_max_c=properties.lst_max_c,
+        lst_p10_c=properties.lst_p10_c,
+        lst_p90_c=properties.lst_p90_c,
+        thermal_valid_count=properties.thermal_valid_count,
+        optical_valid_count=properties.optical_valid_count,
+        valid_pixel_count=properties.valid_pixel_count,
+        zone_pixel_count=properties.zone_pixel_count,
+        optical_acquisition_date=properties.optical_acquisition_date,
+        temporal_diff_days=properties.temporal_diff_days,
+        science_quality_status=properties.science_quality_status,
     )
     zone.ai_insight = deterministic_zone_insight(zone)
     return zone
@@ -175,5 +203,8 @@ def build_analysis(
         scoring_config=SCORING_CONFIG,
         test_area=metadata.get("test_area")
         if isinstance(metadata.get("test_area"), dict)
+        else None,
+        scientific_metadata=metadata.get("scientific_metadata")
+        if isinstance(metadata.get("scientific_metadata"), dict)
         else None,
     )

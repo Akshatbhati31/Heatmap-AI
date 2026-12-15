@@ -2,8 +2,10 @@ import { Clock, Database, Fingerprint, Info, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import GlassCard from '../ui/GlassCard'
 import { formatDateTime } from '../../utils/format'
+import { parseProvenance } from '../../utils/liveAnalysis'
 
-export default function DataProvenance({ analysis }) {
+export default function DataProvenance({ analysis, restored = false }) {
+  const provenance = parseProvenance(analysis)
   const [open, setOpen] = useState(false)
   const aiLabel =
     analysis.ai?.status === 'used'
@@ -73,9 +75,26 @@ export default function DataProvenance({ analysis }) {
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-600">
             <span>Mode · {analysis.data_mode}</span>
             {analysis.test_area?.name && <span>Area · {analysis.test_area.name}</span>}
-            <span>Quality · synthetic_demo</span>
+            <span>
+                Quality ·{' '}
+                {analysis.zones?.[0]?.data_quality ??
+                  (provenance.isSynthetic ? 'synthetic_demo' : analysis.data_mode)}
+              </span>
             <span>Analysis · {analysis.analysis_id}</span>
           </div>
+          {provenance.rows.length > 0 && (
+            <dl className="mt-3 grid gap-x-6 gap-y-1 text-[11px] sm:grid-cols-2">
+              {provenance.rows.map((row) => (
+                <div key={row.label} className="flex gap-2">
+                  <dt className="shrink-0 text-slate-500">{row.label}</dt>
+                  <dd className="min-w-0 truncate text-slate-300" title={row.value}>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {restored && (
+            <p className="mt-2 text-[11px] text-slate-400">Restored from previous session — refresh to update.</p>
+          )}
         </div>
       )}
     </GlassCard>

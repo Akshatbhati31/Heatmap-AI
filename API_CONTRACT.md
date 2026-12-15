@@ -1,7 +1,7 @@
 # HEATMAP AI — API Contract
 
 **Contract version:** 1.0.0  
-**Status:** implemented in the initial demo milestone  
+**Status:** implemented in the initial demo milestone; extended in Phase 2.3 with genuine live satellite mode (see `docs/PHASE2_3_ACCEPTANCE.md`)  
 **Scope:** communication between the frontend, ML & AI service and geospatial service.
 
 This file is the single source of truth for HTTP shapes. Frontend and backend
@@ -77,7 +77,7 @@ Request:
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `city` | string (1–120 chars) | no | Label echoed in response metadata. Default `Demo City`. |
-| `data_mode` | `"demo"` \| `"live"` | no | Default `demo`. `live` is not configured and returns `501`. |
+| `data_mode` | `"demo"` \| `"live"` | no | Default `demo`. `live` runs genuine Microsoft Planetary Computer acquisition when the geospatial service has `SATELLITE_PROVIDER=planetary_computer`; it returns `501` only when that provider is not configured. Live never falls back silently to demo. |
 
 Success: `200 OK`, GeoJSON `FeatureCollection`.
 
@@ -164,6 +164,7 @@ Feature property definitions:
 | `acquisition_date` | string \| null | ISO date or null | Null for synthetic demo data. |
 | `data_quality` | string | e.g. `synthetic_demo` | Quality label. |
 | `is_synthetic` | boolean | `true` in demo | Must be surfaced in the UI. |
+| Optional live fields (Phase 2.2+) | number/string \| null | Absent in demo | `valid_pixel_pct`, `lst_median_c`, `lst_std_c`, `lst_min_c`, `lst_max_c`, `lst_p10_c`, `lst_p90_c`, `thermal_valid_count`, `optical_valid_count`, `valid_pixel_count`, `zone_pixel_count`, `optical_acquisition_date`, `temporal_diff_days`, `science_quality_status`. Present only in `observed_l2` responses; never invent zeros when absent. |
 
 Geometry must be a GeoJSON `Polygon` (the ML service accepts `MultiPolygon` as an
 input extension). Coordinates are `[longitude, latitude]`.
@@ -174,7 +175,7 @@ Geospatial errors:
 | --- | --- |
 | `422` | Request failed Pydantic validation (e.g. empty city, invalid mode). |
 | `500` | Packaged demo dataset is missing or invalid. |
-| `501` | `data_mode: "live"` requested; live provider not configured. |
+| `501` | `data_mode: "live"` requested while the geospatial live provider is not configured (no synthetic fallback). |
 | `503` | Configured provider unavailable. |
 
 Error body:
@@ -217,8 +218,7 @@ Request:
 }
 ```
 
-`data_mode: "live"` is accepted by the schema but is currently forwarded upstream
-and returns `501` because no live provider exists.
+`data_mode: "live"` is accepted by the schema and forwarded upstream to the geospatial service, which returns genuine Planetary Computer observations when `SATELLITE_PROVIDER=planetary_computer`. It returns `501` only when the geospatial live provider is not configured; ml-ai passes that through and never substitutes demo data.
 
 Success: `200 OK`.
 
@@ -328,6 +328,7 @@ Top-level field definitions:
 | `ai` | object | Gemini status and city summary. |
 | `scoring_config` | object | Reproducibility metadata from scoring service. |
 | `test_area` | object \| null | Synthetic test-area description, when supplied. |
+| `scientific_metadata` | object \| null | Live only (Phase 2.2 provenance): per-sensor scene ids/dates, temporal difference, resolutions, quality counts, zones excluded, S2 processing baseline, warnings. `null` in demo responses. |
 
 `summary`:
 
@@ -335,8 +336,8 @@ Top-level field definitions:
 | --- | --- | --- |
 | `zones_analyzed` | integer | Number of zones. |
 | `critical_hotspots` | integer | Zones with `priority_level = "critical"`. |
-| `average_land_surface_temp_c` | number | Mean LST, 1 decimal. |
-| `average_vegetation_pct` | number | Mean vegetation cover, 1 decimal. |
+| `average_land_surface_temp_c` | number | Mean LST, 1 decimal (mean of zone means — not an area-weighted citywide mean). |
+| `average_vegetation_pct` | number | Mean vegetation cover, 1 decimal (mean of zone means — not an area-weighted citywide mean). |
 | `overall_priority_score` | integer | Mean of zone scores, 0–100. |
 | `overall_priority_level` | enum | `critical` \| `high` \| `moderate` \| `low`. |
 
@@ -358,6 +359,7 @@ Zone:
 | `data_quality` | string | Quality label from geospatial service. |
 | `acquisition_date` | string \| null | Null for synthetic data. |
 | `is_synthetic` | boolean | Must remain visible in the product. |
+| optional live fields | object | `valid_pixel_pct`, `lst_median_c`, `lst_std_c`, `lst_min_c`, `lst_max_c`, `lst_p10_c`, `lst_p90_c`, `thermal_valid_count`, `optical_valid_count`, `valid_pixel_count`, `zone_pixel_count`, `optical_acquisition_date`, `temporal_diff_days`, `science_quality_status` — present only in live `observed_l2` responses; absent/`null` in demo. Never invent zeros for missing values. |
 
 Driver:
 
@@ -445,6 +447,9 @@ The frontend must:
 - never display LST as air temperature;
 - never present complexity, cost or cooling reductions that the API did not supply;
 - handle `error.response.data.detail` and offer retry.
+- Mode is explicit opt-in only: demo is the default, live must be selected by the user, and a failed live request must never silently fall back to demo data.
+- Timeouts: frontend demo 60 s / live 180 s; ml-ai to geospatial 120 s by default (`GEOSPATIAL_TIMEOUT_SECONDS`). Cold genuine processing can exceed 40 s (measured in Phase 2.3 E2E) — `504` remains the honest timeout error when exceeded.
+- CORS: ml-ai defaults allow `:5173` origins only. For other Vite ports (e.g. `:5175` E2E), set process env `CORS_ORIGINS` including that origin; `scripts/start-dev.ps1` documents this.
 
 ---
 

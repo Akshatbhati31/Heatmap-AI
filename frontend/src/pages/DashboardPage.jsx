@@ -33,7 +33,7 @@ function ChartsFallback() {
 }
 
 export default function DashboardPage() {
-  const { analysis, status, error, ensureAnalysis, refresh } = useAnalysis()
+  const { analysis, status, error, ensureAnalysis, refresh, restored, mode } = useAnalysis()
   const [searchParams, setSearchParams] = useSearchParams()
   const queryZone = searchParams.get('zone')
   const [selectedId, setSelectedId] = useState(queryZone)
@@ -67,7 +67,7 @@ export default function DashboardPage() {
   if (!analysis && error) {
     return <ErrorState message={error} onRetry={() => refresh()} retrying={status === 'loading'} />
   }
-  if (!analysis) return <LoadingState />
+  if (!analysis) return <LoadingState mode={mode} />
 
   const isRefreshing = status === 'loading'
 
@@ -77,11 +77,14 @@ export default function DashboardPage() {
         <div>
           <p className="kicker">
             <span className="h-1.5 w-1.5 rounded-full bg-vermilion" aria-hidden="true" />
-            {analysis.city} · demo analysis
+            {analysis.city} ·{' '}
+            {analysis.data_mode === 'live' || analysis.zones?.[0]?.is_synthetic === false
+              ? 'satellite analysis'
+              : 'demo analysis'}
           </p>
           <h1 className="display-lg mt-3">Heat priority, zone by zone</h1>
           <p className="num mt-3 text-sm text-ink-2 lg:hidden">
-            {analysis.summary.zones_analyzed} zones · {analysis.summary.critical_hotspots} critical · mean LST{' '}
+            {analysis.summary.zones_analyzed} zones · {analysis.summary.critical_hotspots} critical · mean of zone means LST{' '}
             {formatTemp(analysis.summary.average_land_surface_temp_c)}
           </p>
           <p className="mt-3 hidden max-w-[60ch] text-[15px] leading-relaxed text-ink-2 lg:block">
@@ -113,6 +116,17 @@ export default function DashboardPage() {
         </div>
       </header>
 
+      {restored && (
+        <div
+          role="status"
+          className="mt-6 rounded-[10px] border border-heat-high/40 bg-[#FBEDE4] px-4 py-3 text-sm text-ink-2"
+        >
+          Restored from previous session — refresh to update.{' '}
+          <button type="button" onClick={refresh} className="font-medium text-ink underline">
+            Refresh
+          </button>
+        </div>
+      )}
       {error && (
         <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 rounded-[12px] border border-heat-high/40 bg-[#FBEDE4] px-4 py-3 text-sm text-ink">
           <AlertTriangle size={16} className="shrink-0 text-heat-ink-high" aria-hidden="true" />

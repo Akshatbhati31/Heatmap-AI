@@ -8,9 +8,13 @@ import LiquidGlass, { GLASS } from '../ui/LiquidGlass'
 import { boundsOfZones, zoneCentroid, zoneLatLngs } from '../../utils/geo'
 import { formatIndex, formatPercent, formatTemp, shortZoneName } from '../../utils/format'
 import { getPriorityMeta, PRIORITY_ORDER } from '../../utils/priority'
+import { layerBins, zoneMetricValue } from '../../utils/liveAnalysis'
+import Segmented from '../ui/Segmented'
 import { cn } from '../../utils/cn'
 
 const BANDS = { critical: '75–100', high: '60–74', moderate: '40–59', low: '0–39' }
+const LAYER_LABELS = { priority: 'Priority', lst: 'LST', ndvi: 'NDVI', ndbi: 'NDBI', vegetation: 'Vegetation', builtUp: 'Built-up' }
+const LAYER_FILLS = ['#D8E4EA', '#A9C6D4', '#6F9FB8', '#3F7D9B', '#1F5C7A']
 
 // Keep zones clear of the floating glass: the inspector (top left, sm and up) and the layer toggles.
 function fitPadding(map) {
@@ -107,12 +111,23 @@ function ToggleChip({ pressed, onClick, icon: Icon, children }) {
 
 export default function HeatMap({ zones, selectedId, onSelect, height = 'h-[440px] sm:h-[560px] lg:h-[640px]' }) {
   const [showHeat, setShowHeat] = useState(true)
+  const [layer, setLayer] = useState('priority')
   const [showActions, setShowActions] = useState(true)
   const [fitKey, setFitKey] = useState(0)
   const [map, setMap] = useState(null)
 
   const selectedZone = zones.find((zone) => zone.id === selectedId)
   const initialCenter = (selectedZone && zoneCentroid(selectedZone)) || [28.6139, 77.209]
+  const mapBins = layerBins(layer, zones)
+  const isSynthetic = zones[0]?.is_synthetic !== false
+  const fillFor = (zone, meta) => {
+    if (layer === 'priority') return meta.mapColor
+    const value = zoneMetricValue(zone, layer)
+    if (value == null || !mapBins.bins.length) return '#E5E7E6'
+    let idx = mapBins.bins.findIndex((bin) => value >= bin.min && value <= bin.max)
+    if (idx < 0) idx = value < mapBins.min ? 0 : mapBins.bins.length - 1
+    return LAYER_FILLS[Math.min(idx, LAYER_FILLS.length - 1)]
+  }
 
   return (
     <div>
@@ -125,7 +140,7 @@ export default function HeatMap({ zones, selectedId, onSelect, height = 'h-[440p
         scrollWheelZoom
         zoomControl={false}
         className="h-full w-full"
-        aria-label="Map of synthetic demo zones coloured by heat priority"
+        aria-label={isSynthetic ? 'Map of synthetic demo zones coloured by heat priority' : `Map of satellite-observed zones coloured by ${LAYER_LABELS[layer]}`}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -139,16 +154,17 @@ export default function HeatMap({ zones, selectedId, onSelect, height = 'h-[440p
         {zones.map((zone) => {
           const selected = zone.id === selectedId
           const meta = getPriorityMeta(zone.priority_level)
+          const fill = fillFor(zone, meta)
           return zoneLatLngs(zone).map((ring, ringIndex) => (
             <Polygon
               key={`${zone.id}-${ringIndex}`}
               positions={ring}
               pathOptions={{
                 className: 'zone-path',
-                color: selected ? '#11181B' : meta.mapColor,
+                color: selected ? '#11181B' : fill,
                 weight: selected ? 3 : 1.5,
                 opacity: 1,
-                fillColor: meta.mapColor,
+                fillColor: fill,
                 fillOpacity: showHeat ? (selected ? 0.62 : 0.46) : 0.06,
               }}
               eventHandlers={{ click: () => onSelect(zone.id) }}
@@ -239,15 +255,23 @@ export default function HeatMap({ zones, selectedId, onSelect, height = 'h-[440p
             <p className="text-[13px] text-ink-2">Select a zone to inspect it.</p>
           )}
           <p className="mt-2 border-t border-ink/10 pt-2 text-2xs text-ink-3">
-            Synthetic demo grid · {zones.length} zones, not satellite-observed
+            {isSynthetic ? `Synthetic demo grid · ${zones.length} zones, not satellite-observed` : `Satellite-observed zones · ${zones.length} zones — zone aggregates, not raster pixels`}
           </p>
         </LiquidGlass>
       </div>
 
       {/* Layer toggles: top right on larger screens, bottom left on phones so zones stay clear. */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] sm:bottom-auto sm:left-auto sm:right-3 sm:top-3">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] flex flex-col items-end gap-2 sm:bottom-auto sm:left-auto sm:right-3 sm:top-3">
+          <LiquidGlass className="pointer-events-auto p-1">
+            <Segmented
+              ariaLabel="Map layer"
+              items={Object.entries(LAYER_LABELS).map(([value, label]) => ({ value, label }))}
+              value={layer}
+              onValueChange={setLayer}
+            />
+          </LiquidGlass>
         <LiquidGlass {...GLASS.control} className="pointer-events-auto flex items-center gap-1 p-1" role="toolbar" aria-label="Map layers">
-          <ToggleChip pressed={showHeat} onClick={() => setShowHeat((v) => !v)} icon={Flame}>Priority fill</ToggleChip>
+          <ToggleChip pressed={showHeat} onClick={() => setShowHeat((v) => !v)} icon={Flame}>{layer === 'priority' ? 'Priority fill' : `${LAYER_LABELS[layer]} fill`}</ToggleChip>
           <ToggleChip pressed={showActions} onClick={() => setShowActions((v) => !v)} icon={Sprout}>Actions</ToggleChip>
         </LiquidGlass>
       </div>
@@ -268,18 +292,25 @@ export default function HeatMap({ zones, selectedId, onSelect, height = 'h-[440p
       </div>
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] hidden rounded-[12px] sm:block border border-line-soft bg-paper/95 px-3.5 py-3 shadow-float">
-        <p className="text-xs font-medium text-ink">Heat priority score</p>
+        <p className="text-xs font-medium text-ink">{layer === 'priority' ? 'Heat priority score' : LAYER_LABELS[layer]}</p>
         <ul className="mt-2 space-y-1">
-          {PRIORITY_ORDER.map((level) => {
-            const meta = getPriorityMeta(level)
-            return (
-              <li key={level} className="flex items-center gap-2 text-xs text-ink-2">
-                <span className="h-3 w-4 rounded-[2px]" style={{ background: meta.mapColor }} aria-hidden="true" />
-                <span className="w-16">{meta.label}</span>
-                <span className="num text-ink-3">{BANDS[level]}</span>
-              </li>
-            )
-          })}
+          {layer === 'priority'
+            ? PRIORITY_ORDER.map((level) => {
+                const meta = getPriorityMeta(level)
+                return (
+                  <li key={level} className="flex items-center gap-2 text-xs text-ink-2">
+                    <span className="h-3 w-4 rounded-[2px]" style={{ background: meta.mapColor }} aria-hidden="true" />
+                    <span className="w-16">{meta.label}</span>
+                    <span className="num text-ink-3">{BANDS[level]}</span>
+                  </li>
+                )
+              })
+            : mapBins.bins.map((bin, index) => (
+                <li key={bin.label} className="flex items-center gap-2 text-xs text-ink-2">
+                  <span className="h-3 w-4 rounded-[2px]" style={{ background: LAYER_FILLS[index] }} aria-hidden="true" />
+                  <span className="num text-ink-3">{bin.label}</span>
+                </li>
+              ))}
           <li className="flex items-center gap-2 pt-1 text-xs text-ink-2">
             <span className="grid h-3 w-4 place-items-center" aria-hidden="true">
               <span className="h-2.5 w-2.5 rounded-full border-2 border-paper bg-cool ring-1 ring-cool" />
@@ -290,15 +321,22 @@ export default function HeatMap({ zones, selectedId, onSelect, height = 'h-[440p
       </div>
     </div>
       <p className="mt-2 px-1 text-xs text-ink-3 sm:hidden">
-        Synthetic demo grid · {zones.length} zones, not satellite-observed
+        {isSynthetic ? `Synthetic demo grid · ${zones.length} zones, not satellite-observed` : `Satellite-observed zones · ${zones.length} zones — zone aggregates, not raster pixels`}
       </p>
       <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-ink-2 sm:hidden" aria-label="Map legend">
-        {PRIORITY_ORDER.map((level) => (
-          <li key={level} className="flex items-center gap-1.5">
-            <span className="h-2.5 w-3 rounded-[2px]" style={{ background: getPriorityMeta(level).mapColor }} aria-hidden="true" />
-            {getPriorityMeta(level).label} <span className="num text-ink-3">{BANDS[level]}</span>
-          </li>
-        ))}
+        {layer === 'priority'
+          ? PRIORITY_ORDER.map((level) => (
+              <li key={level} className="flex items-center gap-1.5">
+                <span className="h-2.5 w-3 rounded-[2px]" style={{ background: getPriorityMeta(level).mapColor }} aria-hidden="true" />
+                {getPriorityMeta(level).label} <span className="num text-ink-3">{BANDS[level]}</span>
+              </li>
+            ))
+          : mapBins.bins.map((bin, index) => (
+              <li key={bin.label} className="flex items-center gap-1.5">
+                <span className="h-2.5 w-3 rounded-[2px]" style={{ background: LAYER_FILLS[index] }} aria-hidden="true" />
+                <span className="num text-ink-3">{bin.label}</span>
+              </li>
+            ))}
         <li className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-cool" aria-hidden="true" />
           Candidate actions

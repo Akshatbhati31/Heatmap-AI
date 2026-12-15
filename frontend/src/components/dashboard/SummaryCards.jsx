@@ -22,7 +22,10 @@ function Cell({ label, value, unit, note, className }) {
  * City-level instrument strip plus provenance. One plate, ruled cells,
  * numbers in mono: reads like an instrument panel, not a card grid.
  */
+import { parseProvenance } from '../../utils/liveAnalysis'
+
 export default function SummaryCards({ analysis }) {
+  const provenance = parseProvenance(analysis)
   const { summary } = analysis
   const [open, setOpen] = useState(false)
   const explanations =
@@ -35,15 +38,15 @@ export default function SummaryCards({ analysis }) {
   return (
     <section aria-label="City summary" className="plate overflow-hidden">
       <dl className="grid grid-cols-2 gap-px bg-line-soft sm:grid-cols-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
-        <Cell label="Zones screened" value={formatNumber(summary.zones_analyzed)} note="Synthetic demo grid" />
+        <Cell label="Zones screened" value={formatNumber(summary.zones_analyzed)} note={provenance.isSynthetic === false ? 'Satellite zones' : 'Demo zones'} />
         <Cell label="Critical hotspots" value={formatNumber(summary.critical_hotspots)} note="Score 75 or above" />
         <Cell
           label="Mean surface temperature"
           value={formatNumber(summary.average_land_surface_temp_c, 1)}
           unit="°C"
-          note="Land surface, not air"
+          note="Mean of zone means · Land surface, not air"
         />
-        <Cell label="Mean vegetation cover" value={formatNumber(summary.average_vegetation_pct, 1)} unit="%" note="Across all zones" />
+        <Cell label="Mean vegetation cover" value={formatNumber(summary.average_vegetation_pct, 1)} unit="%" note="Mean of zone means" />
         <div className="col-span-2 grid grid-cols-[auto_1fr] items-center gap-x-4 bg-paper px-5 py-3 lg:col-span-1 lg:pr-8">
           <dt className="col-start-2 row-start-1 self-end text-[13px] text-ink-3">City priority</dt>
           <dd className="col-start-1 row-span-3 row-start-1">
@@ -56,7 +59,11 @@ export default function SummaryCards({ analysis }) {
 
       <div className="border-t border-line-soft bg-plaster-2/50 px-5 py-2.5">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
-          <span className="tag-synthetic">Synthetic demo data</span>
+          {provenance.isSynthetic === false ? (
+            <span>Observed satellite data</span>
+          ) : (
+            <span className="tag-synthetic">Synthetic demo data</span>
+          )}
           <span className="text-ink-2">
             <span className="text-ink-3">Source </span>
             {analysis.data_source}

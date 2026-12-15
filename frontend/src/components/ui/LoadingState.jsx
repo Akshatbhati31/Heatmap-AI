@@ -7,7 +7,11 @@ const STEPS = [
 ]
 
 /** Full-page loading state. Describes the pipeline; it does not fake progress. */
-export default function LoadingState({ title = 'Running the demo analysis' }) {
+export default function LoadingState({ title = 'Running analysis', mode }) {
+  const steps =
+    mode === 'live'
+      ? ['The geospatial service screens observed satellite scenes', ...STEPS.slice(1)]
+      : STEPS
   const reduceMotion = useReducedMotion()
   return (
     <div className="page-shell grid min-h-[100svh] place-items-center pt-6">
@@ -36,7 +40,7 @@ export default function LoadingState({ title = 'Running the demo analysis' }) {
           The first request can take up to a minute while the services wake.
         </p>
         <ol className="mx-auto mt-6 max-w-sm space-y-2 text-left">
-          {STEPS.map((step, index) => (
+          {steps.map((step, index) => (
             <li key={step} className="flex gap-3 text-sm text-ink-2">
               <span className="num mt-px text-xs text-ink-3">{String(index + 1).padStart(2, '0')}</span>
               {step}

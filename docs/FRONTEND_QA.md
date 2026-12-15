@@ -116,3 +116,23 @@ specular and rim carry it there.
 - Reduced-motion emulation screenshot (global reduced-motion CSS kill-switch
   is pre-existing and unchanged).
 - Formal frame-time measurement (see performance note).
+
+## Phase 2.3 live-integration E2E (2026-12-15)
+
+Real-browser Playwright run against live servers (geo :8001 cache-warm,
+ml-ai :8000, Vite :5175): Landing -> Real satellite -> Delhi -> Run
+satellite analysis -> /dashboard (Observed satellite, polygons) ->
+NDVI layer switch -> zone dossier -> planner shortlist + JSON export ->
+demo return. Screenshots: docs/qa/phase23-live-desktop.png,
+phase23-layer-ndvi.png, phase23-dossier-desktop.png,
+phase23-live-mobile.png (390x844). Export
+docs/qa/phase23-planner-export.json verified: data_mode=live,
+scientific_metadata.thermal_scene_id=LC08_L2SP_147040_20261031_02_T1.
+Demo return 2616 ms; final segment console/page errors: none.
+
+Bugs found by this E2E and fixed: (1) ml-ai geospatial timeout 40s too
+small for cold Delhi processing (504 at 42.6s) -> default 120s.
+(2) HeatMap white-screen ReferenceError (isSynthetic undefined; core
+layer definitions missing) -> added definitions, re-verified visually
+above. Browser cached-live timing not captured (script error after
+steps); cached geo direct Delhi live measured 0.2s.

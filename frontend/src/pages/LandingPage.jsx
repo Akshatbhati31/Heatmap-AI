@@ -291,8 +291,18 @@ export default function LandingPage() {
   const { start, pending } = useStartAnalysis()
   const { error } = useAnalysis()
   useLenis(true)
+  const [selectionMode, setSelectionMode] = useState('demo')
+  const [city, setCity] = useState('Demo City')
+  const [configureError, setConfigureError] = useState(null)
+  const runStart = (selection) => {
+    const chosen =
+      selection && typeof selection === 'object' && ('mode' in selection || 'city' in selection)
+        ? selection
+        : { mode: selectionMode, city }
+    return start(chosen)
+  }
 
-  const storyProps = useMemo(() => ({ start, pending, error }), [start, pending, error])
+  const storyProps = useMemo(() => ({ start: runStart, pending, error }), [pending, error, selectionMode, city])
 
   return (
     <div className="relative">
@@ -311,9 +321,47 @@ export default function LandingPage() {
               Six synthetic zones, scored live by the API. Every number on the dashboard comes from
               the response, with its source and limits beside it.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <GlassButton tone="light" size="lg" icon={ArrowRight} loading={pending} onClick={start}>
-                {pending ? 'Running analysis' : 'Run the demo analysis'}
+            <div className="mt-8 max-w-md">
+          <Segmented
+            tone="night"
+            ariaLabel="Analysis mode"
+            items={[
+              { value: 'demo', label: 'Demo' },
+              { value: 'live', label: 'Real satellite' },
+            ]}
+            value={selectionMode}
+            onValueChange={(value) => {
+              setSelectionMode(value)
+              setCity(value === 'live' ? 'Delhi' : 'Demo City')
+              setConfigureError(null)
+            }}
+          />
+          <label className="mt-4 block text-sm text-night-muted">
+            Study area
+            <input
+              aria-label="Study area"
+              value={city}
+              onChange={(event) => {
+                setCity(event.target.value)
+                setConfigureError(null)
+              }}
+              className="mt-2 block h-12 w-full rounded-[10px] border border-night-line bg-white/5 px-3 text-[15px] text-night-text outline-none"
+            />
+          </label>
+          <p className="mt-2 text-sm text-night-muted">
+            {selectionMode === 'live'
+              ? 'Delhi is the default. The backend geocodes the place and bounds the study area.'
+              : 'Demo mode uses the built-in synthetic city.'}
+          </p>
+          {configureError && (
+            <p role="alert" className="mt-3 text-sm text-red-200">
+              {configureError}
+            </p>
+          )}
+        </div>
+        <div className="mt-8 flex flex-wrap gap-3">
+              <GlassButton tone="light" size="lg" icon={ArrowRight} loading={pending} onClick={() => { runStart().catch((e) => setConfigureError(e?.message ?? 'Could not start the analysis.')) }}>
+                {pending ? 'Running analysis' : selectionMode === 'live' ? 'Run satellite analysis' : 'Run the demo analysis'}
               </GlassButton>
               <Link to="/planner" className="btn btn-outline-night h-12 px-6 text-[15px]">
                 Go to the cooling planner

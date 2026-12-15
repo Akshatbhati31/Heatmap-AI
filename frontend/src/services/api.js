@@ -9,11 +9,12 @@ const client = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-export async function analyzeCity({ city = 'Demo City', dataMode = 'demo' } = {}) {
-  const { data } = await client.post('/api/v1/analyze', {
-    city,
-    data_mode: dataMode,
-  })
+export async function analyzeCity({ city = 'Demo City', dataMode = 'demo', signal } = {}) {
+  const { data } = await client.post(
+    '/api/v1/analyze',
+    { city, data_mode: dataMode },
+    { signal, timeout: dataMode === 'live' ? 180000 : 60000 },
+  )
   return data
 }
 
@@ -24,6 +25,13 @@ export async function getHealth() {
 
 export function toApiErrorMessage(error) {
   if (!error?.response) {
+    if (
+      error?.code === 'ERR_CANCELED' ||
+      error?.name === 'AbortError' ||
+      error?.name === 'CanceledError'
+    ) {
+      return 'Request cancelled.'
+    }
     if (error?.code === 'ECONNABORTED') {
       return 'The analysis request timed out. The upstream services may be starting up.'
     }

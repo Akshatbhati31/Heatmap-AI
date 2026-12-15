@@ -15,6 +15,7 @@ import { actionIcon } from '../components/common/actionIcons'
 import PriorityBadge from '../components/ui/PriorityBadge'
 import { getActionPriorityMeta, getPriorityMeta } from '../utils/priority'
 import { downloadJson, formatDateTime, formatTemp, shortZoneName } from '../utils/format'
+import { plannerNamespaceKey } from '../utils/liveAnalysis'
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 }
 const PRIORITY_FILTERS = [
@@ -162,7 +163,7 @@ export default function PlannerPage() {
   const [zoneFilter, setZoneFilter] = useState(initialZone)
   const [priorityFilter, setPriorityFilter] = useState('all')
   const [actionFilter, setActionFilter] = useState('all')
-  const shortlist = useShortlist()
+  const shortlist = useShortlist(plannerNamespaceKey(analysis))
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
@@ -253,6 +254,8 @@ export default function PlannerPage() {
       exported_at: new Date().toISOString(),
       source_analysis_generated_at: analysis.generated_at,
       data_source: analysis.data_source,
+      data_mode: analysis.data_mode,
+      scientific_metadata: analysis.scientific_metadata ?? null,
       disclaimer: analysis.disclaimer,
       action_count: shortlisted.length,
       actions: shortlisted.map((item) => ({
@@ -439,7 +442,7 @@ export default function PlannerPage() {
         </div>
       </section>
       <p className="num mt-8 text-xs text-ink-3">
-        Source analysis {analysis.analysis_id} · {formatDateTime(analysis.generated_at)} · synthetic demo data
+        Source analysis {analysis.analysis_id} · {formatDateTime(analysis.generated_at)} · {analysis.zones?.[0]?.is_synthetic === false || analysis.data_mode === 'live' ? `observed satellite data — ${analysis.data_source}` : 'synthetic demo data'}
       </p>
 
       <div className="fixed inset-x-3 bottom-3 z-40 lg:hidden">

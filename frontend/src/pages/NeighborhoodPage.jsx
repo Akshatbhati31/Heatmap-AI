@@ -67,7 +67,11 @@ export default function NeighborhoodPage() {
           <ArrowLeft size={15} aria-hidden="true" />
           Dashboard
         </Link>
-        <span className="tag-synthetic">Synthetic demo zone</span>
+        {zone.is_synthetic === false ? (
+              <span>Satellite-observed zone</span>
+            ) : (
+              <span className="tag-synthetic">Synthetic demo zone</span>
+            )}
       </nav>
 
       <header className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end">
@@ -131,7 +135,11 @@ export default function NeighborhoodPage() {
             <dd className="text-ink">{zone.data_source}</dd>
             <dt className="text-ink-3">Acquisition date</dt>
             <dd className="text-ink">
-              {zone.acquisition_date ? formatDateTime(zone.acquisition_date) : 'Not applicable, synthetic demo data'}
+              {zone.acquisition_date
+                ? formatDateTime(zone.acquisition_date)
+                : zone.is_synthetic === false
+                  ? 'Not reported by provider'
+                  : 'Not applicable, synthetic demo data'}
             </dd>
             <dt className="text-ink-3">Quality label</dt>
             <dd className="num text-ink">{zone.data_quality}</dd>
