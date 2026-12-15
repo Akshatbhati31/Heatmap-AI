@@ -148,7 +148,12 @@ def build_analysis(
         overall_priority_level=overall_level,  # type: ignore[arg-type]
     )
 
-    city_summary = deterministic_city_summary(zones, summary, city)
+    city_summary = deterministic_city_summary(
+        zones,
+        summary,
+        city,
+        is_synthetic=any(zone.is_synthetic for zone in zones),
+    )
 
     return AnalyzeResponse(
         analysis_id=f"analysis_{uuid4().hex[:12]}",

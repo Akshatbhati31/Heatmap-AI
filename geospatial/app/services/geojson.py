@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from app.schemas.geospatial import GeospatialFeatureCollection
 from app.services.satellite import SatelliteDataset, ZoneObservation
 from app.services.zoning import geometry_bbox
 
@@ -22,7 +23,10 @@ def build_feature_collection(
     dataset: SatelliteDataset,
     city: str,
     data_mode: str,
-) -> dict[str, Any]:
+) -> GeospatialFeatureCollection:
+    if not dataset.observations:
+        raise ValueError("Cannot build a FeatureCollection with zero observations")
+
     features = [observation_to_feature(item) for item in dataset.observations]
 
     boxes = [geometry_bbox(item.geometry) for item in dataset.observations]
@@ -33,7 +37,7 @@ def build_feature_collection(
         max(box[3] for box in boxes),
     ]
 
-    return {
+    payload = {
         "type": "FeatureCollection",
         "bbox": bbox,
         "features": features,
@@ -50,3 +54,4 @@ def build_feature_collection(
             "schema_version": "1.0",
         },
     }
+    return GeospatialFeatureCollection.model_validate(payload)

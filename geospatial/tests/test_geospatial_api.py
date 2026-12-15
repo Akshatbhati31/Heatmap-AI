@@ -1,5 +1,7 @@
+import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
 from app.main import app
 
 client = TestClient(app)
@@ -41,7 +43,11 @@ def test_demo_analysis_returns_six_labelled_zones() -> None:
     assert feature["properties"]["land_surface_temp_c"] > 0
 
 
-def test_live_mode_is_explicitly_unavailable() -> None:
+def test_live_mode_is_explicitly_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "app.routes.geospatial.get_settings",
+        lambda: Settings(satellite_provider=""),
+    )
     response = client.post(
         "/internal/v1/geospatial/analyze",
         json={"city": "Demo City", "data_mode": "live"},
