@@ -1,0 +1,4 @@
+# Optional dependencies for a future real satellite-data provider.
+# The demo provider does not need these packages.
+rasterio>=1.3,<2.0
+geopandas>=1.0,<2.0

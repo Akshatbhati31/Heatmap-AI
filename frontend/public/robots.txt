@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# HEATMAP AI is a demo urban heat screening console.
+# The default dataset is synthetic and is not satellite-observed.
