@@ -12,6 +12,12 @@ import { cn } from '../../utils/cn'
  * Changed: squircle tessellation replaced by an analytic rounded-rect SDF,
  * springs, dispersion, overlay canvas and cva removed, rim light moved to a
  * CSS inset-shadow stack, tones mapped to the Survey Plate tokens.
+ * Refinement (material lab, docs/qa/screenshots/glass-lab-*.png): displacement
+ * peaks at the rim and is neutral outside the shape, the refracting state uses
+ * clearer *-tint-on tokens so the bend stays visible, and separate specular /
+ * rim layers carry the material where the background has nothing to refract.
+ * Respects prefers-reduced-transparency live; html[data-glass="enhanced"|"reduced"]
+ * is an explicit user override of the system preference.
  *
  * Use only for floating layers: navigation, map controls, inspectors.
  */
@@ -77,12 +83,20 @@ function buildField(w, h, radius, bezel) {
         ny = Math.sign(py)
       }
       const o = (j * mw + i) * 4
-      const depth = sat(-d / bz)
-      const edge = 1 - sat(Math.sqrt((2 - depth) * depth))
+      if (d > 0) {
+        // Outside the shape: neutral field, no displacement bleed.
+        data[o] = 128
+        data[o + 1] = 128
+        data[o + 2] = 128
+        data[o + 3] = 0
+        continue
+      }
+      const depth = sat(-d / bz) // 0 at rim -> 1 deep inside
+      const edge = Math.pow(1 - depth, 1.6)
       data[o] = Math.round(255 * (0.5 - nx * edge * 0.5))
       data[o + 1] = Math.round(255 * (0.5 - ny * edge * 0.5))
       data[o + 2] = 128
-      data[o + 3] = Math.round(255 * sat(0.5 - d))
+      data[o + 3] = 255
     }
   }
   ctx.putImageData(img, 0, 0)
@@ -107,17 +121,17 @@ function filterHost() {
 
 // Tones read the material tokens in index.css (--glass-*).
 const TONES = {
-  light: { tint: 'var(--glass-light-tint)', fallbackTint: 'var(--glass-light-fallback)', rim: 'var(--glass-light-rim)' },
-  ink: { tint: 'var(--glass-ink-tint)', fallbackTint: 'var(--glass-ink-fallback)', rim: 'var(--glass-ink-rim)' },
-  night: { tint: 'var(--glass-night-tint)', fallbackTint: 'var(--glass-night-fallback)', rim: 'var(--glass-night-rim)' },
+  light: { tint: 'var(--glass-light-tint)', tintOn: 'var(--glass-light-tint-on)', fallbackTint: 'var(--glass-light-fallback)', rim: 'var(--glass-light-rim)' },
+  ink: { tint: 'var(--glass-ink-tint)', tintOn: 'var(--glass-ink-tint-on)', fallbackTint: 'var(--glass-ink-fallback)', rim: 'var(--glass-ink-rim)' },
+  night: { tint: 'var(--glass-night-tint)', tintOn: 'var(--glass-night-tint-on)', fallbackTint: 'var(--glass-night-fallback)', rim: 'var(--glass-night-rim)' },
 }
 
 /** Shape presets: refraction strength and bevel by role. */
 export const GLASS = {
-  nav: { radius: 999, refraction: 10, bezel: 14 },
-  control: { radius: 999, refraction: 8, bezel: 12 },
-  button: { radius: 999, refraction: 6, bezel: 10 },
-  panel: { radius: 18, refraction: 8, bezel: 14 },
+  nav: { radius: 999, refraction: 18, bezel: 22 },
+  control: { radius: 999, refraction: 16, bezel: 20 },
+  button: { radius: 999, refraction: 18, bezel: 22 },
+  panel: { radius: 18, refraction: 14, bezel: 20 },
 }
 
 const LiquidGlass = forwardRef(function LiquidGlass(
@@ -126,7 +140,7 @@ const LiquidGlass = forwardRef(function LiquidGlass(
     radius = 999,
     refraction = 12,
     bezel = 14,
-    blur = 1.5,
+    blur = 0.8,
     tone = 'light',
     className,
     style,
@@ -139,12 +153,33 @@ const LiquidGlass = forwardRef(function LiquidGlass(
   const id = useId().replace(/:/g, '')
   const filterId = `lg-${id}`
   const [refracting, setRefracting] = useState(false)
+  const [mediaReduce, setMediaReduce] = useState(false)
+  const [glassMode, setGlassMode] = useState(() => document.documentElement?.dataset.glass || 'system')
   const palette = TONES[tone] ?? TONES.light
+
+  // Live preference: OS reduced-transparency, overridable by html[data-glass].
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-transparency: reduce)')
+    if (!mq) return undefined
+    const sync = () => setMediaReduce(mq.matches)
+    sync()
+    mq.addEventListener?.('change', sync)
+    const mo = new MutationObserver(() => setGlassMode(document.documentElement.dataset.glass || 'system'))
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-glass'] })
+    return () => {
+      mq.removeEventListener?.('change', sync)
+      mo.disconnect()
+    }
+  }, [])
+
+  const transparencyAllowed = glassMode === 'enhanced' ? true : glassMode === 'reduced' ? false : !mediaReduce
 
   useEffect(() => {
     const node = localRef.current
-    if (!node || !canRefract() || refraction <= 0) return undefined
-    if (window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches) return undefined
+    if (!node || !canRefract() || refraction <= 0 || !transparencyAllowed) {
+      setRefracting(false)
+      return undefined
+    }
 
     let filter = null
     let frame = 0
@@ -181,7 +216,7 @@ const LiquidGlass = forwardRef(function LiquidGlass(
       cancelAnimationFrame(frame)
       filter?.remove()
     }
-  }, [filterId, radius, bezel, refraction])
+  }, [filterId, radius, bezel, refraction, transparencyAllowed])
 
   const backdrop = refracting
     ? `url(#${filterId}) blur(${blur}px) saturate(var(--glass-saturate)) brightness(1.04)`
@@ -200,7 +235,7 @@ const LiquidGlass = forwardRef(function LiquidGlass(
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
+        className="glass-backdrop pointer-events-none absolute inset-0 -z-10"
         style={{
           borderRadius: 'inherit',
           backdropFilter: backdrop,
@@ -216,7 +251,23 @@ const LiquidGlass = forwardRef(function LiquidGlass(
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10"
-        style={{ borderRadius: 'inherit', background: palette.tint, boxShadow: palette.rim }}
+        style={{ borderRadius: 'inherit', background: refracting ? palette.tintOn : palette.tint }}
+      />
+      {/* Directional specular: top sheen + faint bottom bounce. Physical light, not decoration. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          borderRadius: 'inherit',
+          opacity: refracting ? 1 : 0.35,
+          background:
+            'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 20%, rgba(255,255,255,0) 38%), linear-gradient(0deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 18%)',
+        }}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{ borderRadius: 'inherit', boxShadow: palette.rim }}
       />
       {children}
     </Tag>

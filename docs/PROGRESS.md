@@ -32,19 +32,16 @@ another port. Never kill the other project's server.
 - [x] Shared layer: floating glass navigation, footer, brand, reveal (MagicUI blur-fade adapted), segmented control (Cult UI halo-segmented adapted), magnetic hover, accessible drawer.
 - [x] Landing page rebuilt around the isometric Three.js city hero with four scroll-driven stages (surface → thermal → signals → cooling), lazy-loaded Three.js chunk, static SVG fallback.
 - [x] App shell verified in browser: no console errors, no horizontal overflow, stage changes on scroll, mobile layout at 390 px.
+- [x] Dashboard workspace, neighborhood dossier, cooling planner, methodology and not-found pages built (chunks verified in the 2026-12-15 production build).
+- [x] Liquid Glass refinement (2026-12-15): diagnosis, dev-only lab (`/glass-lab`, DEV only), optical material port, reduced-transparency fallback + `html[data-glass]` override, screenshots and report in `docs/FRONTEND_QA.md`; provenance in `docs/COMPONENT_PROVENANCE.md`, licences in `frontend/THIRD_PARTY_NOTICES.md`. Tests 11/11, production build green.
 
 ### In progress
 
-- [ ] Dashboard workspace redesign (map-first layout, inspector drawer on mobile).
+- [ ] Final browser QA sweep (desktop 1440/1280/1024, mobile 390/375), accessibility pass, formal performance measurements.
 
 ### Next
 
-- [ ] Neighborhood analysis dossier.
-- [ ] Cooling planner workspace.
-- [ ] Methodology page.
-- [ ] Not found page.
-- [ ] Full browser QA (desktop 1440/1280/1024, mobile 390/375), accessibility pass, performance measurements.
-- [ ] Docs: `COMPONENT_PROVENANCE.md`, `FRONTEND_QA.md`, README refresh.
+- [ ] README refresh.
 - [ ] Targeted antislop review and final fixes.
 
 ## Constraints that must not be relaxed

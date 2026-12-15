@@ -10,9 +10,10 @@
   --glass-blur-fallback: 16px;      /* frosted fallback without SVG refraction */
   --glass-saturate: 1.35;
   --glass-press-scale: 0.97;
-  --glass-focus: 0 0 0 2px #e8ebe9, 0 0 0 4px #11181b;
+  --glass-focus: 0 0 0 2px #ffffff, 0 0 0 5px #11181b;
 
   --glass-light-tint: rgba(246, 247, 246, 0.58);
+  --glass-light-tint-on: rgba(246, 247, 246, 0.38);   /* refracting state: clear enough for rim bend to read */
   --glass-light-fallback: rgba(246, 247, 246, 0.86);
   --glass-light-text: #11181b;
   --glass-light-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 12px 16px -12px rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(17, 24, 27, 0.07),
@@ -20,12 +21,14 @@
     0 18px 40px -22px rgba(17, 24, 27, 0.45);
 
   --glass-ink-tint: rgba(17, 24, 27, 0.9);
+  --glass-ink-tint-on: rgba(17, 24, 27, 0.55);
   --glass-ink-fallback: rgba(17, 24, 27, 0.94);
   --glass-ink-text: #f6f7f6;
   --glass-ink-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 12px 16px -12px rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.4),
     inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(17, 24, 27, 0.25), 0 14px 30px -16px rgba(17, 24, 27, 0.6);
 
   --glass-night-tint: rgba(21, 29, 33, 0.52);
+  --glass-night-tint-on: rgba(21, 29, 33, 0.38);
   --glass-night-fallback: rgba(21, 29, 33, 0.9);
   --glass-night-text: #e6ecea;
   --glass-night-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.3),
@@ -405,6 +408,14 @@ html.lenis body {
 }
 .lenis.lenis-stopped {
   overflow: hidden;
+}
+
+/* Forced-colors (Windows High Contrast): glass layers must render as plain surfaces. */
+@media (forced-colors: active) {
+  .glass-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
