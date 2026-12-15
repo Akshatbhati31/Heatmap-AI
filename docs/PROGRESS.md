@@ -34,6 +34,8 @@ another port. Never kill the other project's server.
 - [x] App shell verified in browser: no console errors, no horizontal overflow, stage changes on scroll, mobile layout at 390 px.
 - [x] Dashboard workspace, neighborhood dossier, cooling planner, methodology and not-found pages built (chunks verified in the 2026-12-15 production build).
 - [x] Liquid Glass refinement (2026-12-15): diagnosis, dev-only lab (`/glass-lab`, DEV only), optical material port, reduced-transparency fallback + `html[data-glass]` override, screenshots and report in `docs/FRONTEND_QA.md`; provenance in `docs/COMPONENT_PROVENANCE.md`, licences in `frontend/THIRD_PARTY_NOTICES.md`. Tests 11/11, production build green.
+- [x] Frontend redesign merged to GitHub via PR #2 (`ba7e9cf` on `main`); teammate geospatial commit `0453d7e` ancestry preserved.
+- [x] Phase 2.0 geospatial recovery (`recovery/geospatial-phase2`, 2026-12-15): root cause was the `-X ours` unrelated-history merge at `42384ed` reverting teammate (`d30ab04`) file contents for files present in both trees. Restored the 19 differing backend files (13 geospatial + 6 ml-ai) from `d30ab04`; frontend untouched vs `ba7e9cf`. Tests: geospatial 31 passed, ml-ai 14 passed, frontend 11/11. Cross-service smoke: demo works end-to-end, live returns explicit 501 with no synthetic fallback. See `docs/GEOSPATIAL_RECOVERY.md`, `docs/PHASE2_0_ACCEPTANCE.md`, `docs/PHASE2_1_HANDOFF.md`. Real satellite acquisition NOT yet verified.
 
 ### In progress
 
@@ -41,6 +43,8 @@ another port. Never kill the other project's server.
 
 ### Next
 
+- [ ] Phase 2.1: verify real satellite acquisition with controlled city/date (see `docs/PHASE2_1_HANDOFF.md`).
+- [ ] Phase 2.3: frontend live-data integration (deferred; frontend still demo-only by design).
 - [ ] README refresh.
 - [ ] Targeted antislop review and final fixes.
 
