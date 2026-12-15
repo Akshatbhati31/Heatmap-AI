@@ -265,6 +265,16 @@ class ZoneAggregateMetrics:
     vegetation_class: str
     built_up_class: str
     valid_pixel_pct: float
+    lst_median_c: float | None = None
+    lst_std_c: float | None = None
+    lst_min_c: float | None = None
+    lst_max_c: float | None = None
+    lst_p10_c: float | None = None
+    lst_p90_c: float | None = None
+    valid_pixel_count: int = 0
+    thermal_valid_count: int = 0
+    optical_valid_count: int = 0
+    zone_pixel_count: int = 0
 
 
 def _sector_label(row: int, col: int, rows: int, cols: int) -> str:
@@ -348,6 +358,7 @@ def build_dynamic_zones(
 def aggregate_zones_from_processed(
     processed: "ProcessedEnvironmentData",
     zones: list[DynamicZone],
+    min_valid_coverage_pct: float = 10.0,
 ) -> list[ZoneAggregateMetrics]:
     """Aggregate calibrated LST, NDVI, NDBI, and cover percentages per zone."""
 
@@ -360,6 +371,7 @@ def aggregate_zones_from_processed(
         raise ValueError("At least one zone is required for aggregation")
 
     results: list[ZoneAggregateMetrics] = []
+    excluded_ids: list[str] = []
     out_shape = (processed.height, processed.width)
 
     for zone in zones:
@@ -390,6 +402,11 @@ def aggregate_zones_from_processed(
 
         zone_thermal = zone_mask & processed.thermal_valid_mask
         zone_optical = zone_mask & processed.optical_valid_mask
+        both_count = int(np.count_nonzero(zone_thermal & zone_optical))
+        valid_pct = round((both_count / zone_total) * 100.0, 1)
+        if valid_pct < min_valid_coverage_pct:
+            excluded_ids.append(zone.zone_id)
+            continue
 
         thm_count = int(np.count_nonzero(zone_thermal))
         opt_count = int(np.count_nonzero(zone_optical))
@@ -409,9 +426,14 @@ def aggregate_zones_from_processed(
 
         veg_pct = round((veg_pixels / opt_count) * 100.0, 1)
         built_pct = round((built_pixels / opt_count) * 100.0, 1)
-        both_count = int(np.count_nonzero(zone_thermal & zone_optical))
-        valid_pct = round((both_count / zone_total) * 100.0, 1)
 
+        lst_vals = processed.lst_c[zone_thermal]
+        lst_median_c = round(float(np.median(lst_vals)), 2)
+        lst_std_c = round(float(np.std(lst_vals)), 2)
+        lst_min_c = round(float(np.min(lst_vals)), 1)
+        lst_max_c = round(float(np.max(lst_vals)), 1)
+        lst_p10_c = round(float(np.percentile(lst_vals, 10)), 1)
+        lst_p90_c = round(float(np.percentile(lst_vals, 90)), 1)
         results.append(
             ZoneAggregateMetrics(
                 zone_id=zone.zone_id,
@@ -426,12 +448,17 @@ def aggregate_zones_from_processed(
                 vegetation_class=classify_ndvi(mean_ndvi),
                 built_up_class=classify_ndbi(mean_ndbi),
                 valid_pixel_pct=valid_pct,
+                lst_median_c=lst_median_c, lst_std_c=lst_std_c, lst_min_c=lst_min_c,
+                lst_max_c=lst_max_c, lst_p10_c=lst_p10_c, lst_p90_c=lst_p90_c,
+                valid_pixel_count=both_count, thermal_valid_count=thm_count,
+                optical_valid_count=opt_count, zone_pixel_count=zone_total,
             )
         )
 
     if not results:
         raise ValueError(
-            "No zones contained valid unmasked satellite pixels after cloud/nodata filtering"
+            f"No zones passed the {min_valid_coverage_pct}% valid-pixel coverage threshold; "
+            f"excluded zones: {excluded_ids}"
         )
 
     return results

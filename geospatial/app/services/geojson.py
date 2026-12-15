@@ -54,4 +54,6 @@ def build_feature_collection(
             "schema_version": "1.0",
         },
     }
+    if dataset.scientific_metadata is not None:
+        payload["metadata"]["scientific_metadata"] = dataset.scientific_metadata
     return GeospatialFeatureCollection.model_validate(payload)

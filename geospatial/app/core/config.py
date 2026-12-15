@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     stac_lookback_days: int = 90
     stac_max_pages: int = 3
     enable_sentinel2_supplement: bool = True
+    stac_temporal_match_days: int = 7
+    min_zone_valid_coverage_pct: float = 10.0
 
     geocoding_url: str = "https://nominatim.openstreetmap.org/search"
     geocoding_user_agent: str = "heatmap-ai-geospatial/0.1.0"

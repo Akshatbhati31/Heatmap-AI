@@ -140,6 +140,9 @@ def _make_settings(**overrides: Any) -> Settings:
 
 
 def test_successful_stac_search_with_pagination_and_signing() -> None:
+    from datetime import datetime, timezone
+
+    landsat_now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     seen_headers: list[dict[str, str]] = []
     search_calls = 0
 
@@ -157,7 +160,7 @@ def test_successful_stac_search_with_pagination_and_signing() -> None:
                         200,
                         json={
                             "type": "FeatureCollection",
-                            "features": [_landsat_item("LC08_BEST", cloud_cover=4.2)],
+                            "features": [_landsat_item("LC08_BEST", cloud_cover=4.2, dt=landsat_now)],
                             "links": [],
                         },
                     )

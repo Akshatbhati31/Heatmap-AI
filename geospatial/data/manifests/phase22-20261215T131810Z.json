@@ -1,0 +1,291 @@
+{
+  "all_checks_passed": true,
+  "bbox": {
+    "east": 77.24,
+    "north": 28.64,
+    "south": 28.6,
+    "west": 77.2
+  },
+  "checks": [
+    {
+      "detail": "science_quality_status=ok",
+      "name": "not_synthetic",
+      "passed": true
+    },
+    {
+      "detail": "delta=0.0004",
+      "name": "lst_manual_vs_pipeline_within_0.6C",
+      "passed": true
+    },
+    {
+      "detail": "delta=0.0",
+      "name": "ndvi_manual_vs_pipeline_within_0.05",
+      "passed": true
+    },
+    {
+      "detail": "min=40.00 max=40.00",
+      "name": "lst_values_in_physical_range",
+      "passed": true
+    },
+    {
+      "detail": "3 zones",
+      "name": "zones_aggregated",
+      "passed": true
+    },
+    {
+      "detail": "temporal_diff_days=2.0016319444444446 status=ok",
+      "name": "temporal_pair_within_match_window",
+      "passed": true
+    }
+  ],
+  "city": "Hauz Khas, New Delhi",
+  "generated_at": "2026-12-15T13:18:11.283857+00:00",
+  "genuine_data": false,
+  "independent_recomputation": {
+    "abs_delta_lst_c": 0.0004,
+    "abs_delta_ndbi": 0.0,
+    "abs_delta_ndvi": 0.0,
+    "lst_within_tol_0.6C": true,
+    "manual_lst_c_mean": 40.0004,
+    "manual_ndbi_mean": 0.5,
+    "manual_ndvi_mean": 0.0,
+    "ndvi_within_tol_0.05": true,
+    "note": "Manual means on the Landsat 30 m grid; pipeline means on its processing grid (Sentinel-2 when the supplement is used, thermal bilinearly aligned). Small sensor/grid deltas expected.",
+    "pipeline_lst_c_mean": 40.0,
+    "pipeline_ndbi_mean": 0.5,
+    "pipeline_ndvi_mean": 0.0
+  },
+  "mode": "offline",
+  "note": "Redacted report: no signed hrefs retained. Historical observations for the acquisition dates shown; not current temperature.",
+  "phase": "2.2",
+  "previews": [
+    "phase22-20261215T131810Z_lst.png",
+    "phase22-20261215T131810Z_ndvi.png",
+    "phase22-20261215T131810Z_ndbi.png",
+    "phase22-20261215T131810Z_mask.png"
+  ],
+  "primary_scene": {
+    "acquisition_date": "2025-05-21T05:24:28Z",
+    "bands": {
+      "nir": {
+        "asset_key": "nir08",
+        "data_type": "uint16",
+        "height": 4,
+        "nodata": 0,
+        "offset": -0.2,
+        "resolution_m": 30.0,
+        "scale": 2.75e-05,
+        "width": 4
+      },
+      "qa": {
+        "asset_key": "qa_pixel",
+        "data_type": "uint16",
+        "height": 4,
+        "nodata": 1,
+        "offset": 0.0,
+        "resolution_m": 30.0,
+        "scale": 1.0,
+        "width": 4
+      },
+      "qa_radsat": {
+        "asset_key": "qa_radsat",
+        "data_type": "uint16",
+        "height": 4,
+        "nodata": 0,
+        "offset": 0.0,
+        "resolution_m": 30.0,
+        "scale": 1.0,
+        "width": 4
+      },
+      "red": {
+        "asset_key": "red",
+        "data_type": "uint16",
+        "height": 4,
+        "nodata": 0,
+        "offset": -0.2,
+        "resolution_m": 30.0,
+        "scale": 2.75e-05,
+        "width": 4
+      },
+      "swir1": {
+        "asset_key": "swir16",
+        "data_type": "uint16",
+        "height": 4,
+        "nodata": 0,
+        "offset": -0.2,
+        "resolution_m": 30.0,
+        "scale": 2.75e-05,
+        "width": 4
+      },
+      "thermal": {
+        "asset_key": "lwir11",
+        "data_type": "uint16",
+        "height": 2,
+        "nodata": 0,
+        "offset": 149.0,
+        "resolution_m": 100.0,
+        "scale": 0.00341802,
+        "width": 2
+      }
+    },
+    "cloud_cover_pct": 0.0,
+    "collection": "landsat-c2-l2",
+    "platform": "landsat-8",
+    "properties": {},
+    "scene_id": "OFFLINE_LANDSAT_FIXTURE",
+    "supports_thermal": true
+  },
+  "processing": {
+    "built_up_pct": 100.0,
+    "grid_height": 3,
+    "grid_width": 3,
+    "mean_lst_c": 40.0,
+    "mean_ndbi": 0.5,
+    "mean_ndvi": 0.0,
+    "optical_acquisition_date": "2025-05-23T05:26:49Z",
+    "processing_resolution_m": null,
+    "quality_counts": {
+      "both_valid": 6,
+      "optical_valid": 9,
+      "optical_valid_pct": 100.0,
+      "thermal_valid": 6,
+      "thermal_valid_pct": 66.7,
+      "total_pixels": 9,
+      "valid_pixel_pct": 66.7
+    },
+    "science_quality_status": "ok",
+    "temporal_diff_days": 2.0016319444444446,
+    "thermal_native_resolution_m": 100.0,
+    "vegetation_pct": 0.0,
+    "warnings": []
+  },
+  "qa_fractions_pct": {
+    "landsat_qa_pixel_invalid_pct": 0.0,
+    "landsat_qa_radsat_saturated_pct": 33.333,
+    "landsat_qa_radsat_validated": true,
+    "sentinel2_scl_invalid_pct": 0.0
+  },
+  "settings": {
+    "min_zone_valid_coverage_pct": 10.0,
+    "stac_lookback_days": 600,
+    "stac_max_cloud_cover_pct": 30.0,
+    "stac_temporal_match_days": 7
+  },
+  "supplemental_scene": {
+    "acquisition_date": "2025-05-23T05:26:49Z",
+    "bands": {
+      "nir": {
+        "asset_key": "B08",
+        "data_type": "uint16",
+        "height": 4,
+        "nodata": 0,
+        "offset": -0.1,
+        "resolution_m": 10.0,
+        "scale": 0.0001,
+        "width": 4
+      },
+      "qa": {
+        "asset_key": "SCL",
+        "data_type": "uint16",
+        "height": 4,
+        "nodata": 0,
+        "offset": 0.0,
+        "resolution_m": 20.0,
+        "scale": 1.0,
+        "width": 4
+      },
+      "red": {
+        "asset_key": "B04",
+        "data_type": "uint16",
+        "height": 4,
+        "nodata": 0,
+        "offset": -0.1,
+        "resolution_m": 10.0,
+        "scale": 0.0001,
+        "width": 4
+      },
+      "swir1": {
+        "asset_key": "B11",
+        "data_type": "uint16",
+        "height": 2,
+        "nodata": 0,
+        "offset": -0.1,
+        "resolution_m": 20.0,
+        "scale": 0.0001,
+        "width": 2
+      }
+    },
+    "cloud_cover_pct": 0.0,
+    "collection": "sentinel-2-l2a",
+    "platform": "Sentinel-2B",
+    "properties": {
+      "s2:processing_baseline": "05.11"
+    },
+    "scene_id": "OFFLINE_S2_FIXTURE",
+    "supports_thermal": false
+  },
+  "zones": [
+    {
+      "built_up_pct": 100.0,
+      "land_surface_temp_c": 40.0,
+      "lst_max_c": 40.0,
+      "lst_median_c": 40.0,
+      "lst_min_c": 40.0,
+      "lst_p10_c": 40.0,
+      "lst_p90_c": 40.0,
+      "lst_std_c": 0.0,
+      "name": "Zone 02 \u00b7 North-East",
+      "ndbi": 0.5,
+      "ndvi": 0.0,
+      "optical_valid_count": 2,
+      "thermal_valid_count": 2,
+      "valid_pixel_count": 2,
+      "valid_pixel_pct": 100.0,
+      "vegetation_pct": 0.0,
+      "zone_id": "zone_002",
+      "zone_pixel_count": 2
+    },
+    {
+      "built_up_pct": 100.0,
+      "land_surface_temp_c": 40.0,
+      "lst_max_c": 40.0,
+      "lst_median_c": 40.0,
+      "lst_min_c": 40.0,
+      "lst_p10_c": 40.0,
+      "lst_p90_c": 40.0,
+      "lst_std_c": 0.0,
+      "name": "Zone 04 \u00b7 East",
+      "ndbi": 0.5,
+      "ndvi": 0.0,
+      "optical_valid_count": 2,
+      "thermal_valid_count": 2,
+      "valid_pixel_count": 2,
+      "valid_pixel_pct": 100.0,
+      "vegetation_pct": 0.0,
+      "zone_id": "zone_004",
+      "zone_pixel_count": 2
+    },
+    {
+      "built_up_pct": 100.0,
+      "land_surface_temp_c": 40.0,
+      "lst_max_c": 40.0,
+      "lst_median_c": 40.0,
+      "lst_min_c": 40.0,
+      "lst_p10_c": 40.0,
+      "lst_p90_c": 40.0,
+      "lst_std_c": 0.0,
+      "name": "Zone 06 \u00b7 South-East",
+      "ndbi": 0.5,
+      "ndvi": 0.0,
+      "optical_valid_count": 2,
+      "thermal_valid_count": 2,
+      "valid_pixel_count": 2,
+      "valid_pixel_pct": 100.0,
+      "vegetation_pct": 0.0,
+      "zone_id": "zone_006",
+      "zone_pixel_count": 2
+    }
+  ],
+  "zones_excluded": 3,
+  "zones_requested": 6
+}

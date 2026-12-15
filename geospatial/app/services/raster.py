@@ -101,7 +101,12 @@ def read_band_window(
                 height=float(win_h),
             )
             out_h, out_w = _bounded_out_shape(win_h, win_w, max_dim)
-            resampling = Resampling.nearest if is_categorical else Resampling.bilinear
+            if is_categorical:
+                resampling = Resampling.nearest
+            elif (out_h, out_w) != (win_h, win_w) and (out_h < win_h or out_w < win_w):
+                resampling = Resampling.average
+            else:
+                resampling = Resampling.bilinear
 
             arr = src.read(
                 1,

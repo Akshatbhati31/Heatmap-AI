@@ -22,6 +22,7 @@ LANDSAT_REQUIRED_BANDS: dict[str, tuple[str, ...]] = {
 }
 LANDSAT_OPTIONAL_BANDS: dict[str, tuple[str, ...]] = {
     "qa": ("qa_pixel",),
+    "qa_radsat": ("qa_radsat",),
 }
 
 # Sentinel-2 L2A is used only for vegetation (NDVI) and built-up (NDBI), never thermal.
@@ -203,6 +204,8 @@ def _extract_raster_band_info(
     asset: dict[str, Any],
     collection: str,
     role: str,
+    *,
+    s2_baseline: float | None = None,
 ) -> tuple[float | int | None, float, float, str | None]:
     raster_bands = asset.get("raster:bands")
     if isinstance(raster_bands, list) and raster_bands and isinstance(raster_bands[0], dict):
@@ -213,6 +216,16 @@ def _extract_raster_band_info(
         data_type = info.get("data_type")
         if scale == 0:
             raise SceneValidationError(f"Band scale cannot be zero for asset ({role})")
+        # S2 L2A baselines >= 4.0 carry a -0.1 BOA reflectance offset that PC
+        # STAC does not encode in raster:bands; apply only when absent there.
+        if (
+            collection == SENTINEL2_COLLECTION
+            and role in {"red", "nir", "swir1"}
+            and s2_baseline is not None
+            and s2_baseline >= 4.0
+            and "offset" not in info
+        ):
+            offset = -0.1
         return nodata, scale, offset, str(data_type) if data_type else None
 
     # Calibrated collection defaults when STAC item omits raster:bands
@@ -226,7 +239,8 @@ def _extract_raster_band_info(
 
     # Sentinel-2 L2A surface reflectance scale (BOA_QUANTIFICATION_VALUE = 10000)
     if role in {"red", "nir", "swir1"}:
-        return 0, 0.0001, 0.0, "uint16"
+        s2_offset = -0.1 if (s2_baseline is not None and s2_baseline >= 4.0) else 0.0
+        return 0, 0.0001, s2_offset, "uint16"
     return 0, 1.0, 0.0, "uint8"
 
 
@@ -293,6 +307,11 @@ def validate_stac_item(
     else:
         raise SceneValidationError(f"Unsupported STAC collection: {collection}")
 
+    try:
+        s2_baseline = float(props.get("s2:processing_baseline"))
+    except (TypeError, ValueError):
+        s2_baseline = None
+
     validated_bands: dict[str, AcquiredBandAsset] = {}
 
     for role, candidates in required_map.items():
@@ -313,7 +332,7 @@ def validate_stac_item(
         epsg, crs_wkt = _extract_crs(props, asset)
         width, height = _extract_dimensions(props, asset)
         resolution_m = _extract_resolution(props, asset)
-        nodata, scale, offset, data_type = _extract_raster_band_info(asset, collection, role)
+        nodata, scale, offset, data_type = _extract_raster_band_info(asset, collection, role, s2_baseline=s2_baseline)
 
         validated_bands[role] = AcquiredBandAsset(
             role=role,
@@ -346,7 +365,7 @@ def validate_stac_item(
             epsg, crs_wkt = _extract_crs(props, asset)
             width, height = _extract_dimensions(props, asset)
             resolution_m = _extract_resolution(props, asset)
-            nodata, scale, offset, data_type = _extract_raster_band_info(asset, collection, role)
+            nodata, scale, offset, data_type = _extract_raster_band_info(asset, collection, role, s2_baseline=s2_baseline)
         except SceneValidationError:
             continue
 
@@ -373,6 +392,15 @@ def validate_stac_item(
     instruments = tuple(str(i) for i in instruments_raw) if isinstance(instruments_raw, list) else ()
     platform = str(props["platform"]) if props.get("platform") else None
 
+    scene_properties: dict = {
+        "eo:cloud_cover": cloud_cover_pct,
+        "platform": platform,
+        "instruments": list(instruments),
+    }
+    for key in ("s2:processing_baseline", "s2:product_uri", "landsat:product_id"):
+        if props.get(key) is not None:
+            scene_properties[key] = props[key]
+
     return AcquiredScene(
         scene_id=scene_id,
         collection=collection,
@@ -384,9 +412,5 @@ def validate_stac_item(
         data_source=data_source,
         supports_thermal=supports_thermal,
         bands=validated_bands,
-        properties={
-            "eo:cloud_cover": cloud_cover_pct,
-            "platform": platform,
-            "instruments": list(instruments),
-        },
+        properties=scene_properties,
     )

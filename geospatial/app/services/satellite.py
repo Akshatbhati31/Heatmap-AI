@@ -67,9 +67,23 @@ class ZoneObservation:
     acquisition_date: str | None
     data_quality: str
     is_synthetic: bool
+    valid_pixel_pct: float | None = None
+    lst_median_c: float | None = None
+    lst_std_c: float | None = None
+    lst_min_c: float | None = None
+    lst_max_c: float | None = None
+    lst_p10_c: float | None = None
+    lst_p90_c: float | None = None
+    thermal_valid_count: int | None = None
+    optical_valid_count: int | None = None
+    valid_pixel_count: int | None = None
+    zone_pixel_count: int | None = None
+    optical_acquisition_date: str | None = None
+    temporal_diff_days: float | None = None
+    science_quality_status: str | None = None
 
     def properties(self) -> dict[str, Any]:
-        return {
+        props = {
             "zone_id": self.zone_id,
             "name": self.name,
             "land_surface_temp_c": self.land_surface_temp_c,
@@ -85,6 +99,11 @@ class ZoneObservation:
             "data_quality": self.data_quality,
             "is_synthetic": self.is_synthetic,
         }
+        for _key in ("valid_pixel_pct", "lst_median_c", "lst_std_c", "lst_min_c", "lst_max_c", "lst_p10_c", "lst_p90_c", "thermal_valid_count", "optical_valid_count", "valid_pixel_count", "zone_pixel_count", "optical_acquisition_date", "temporal_diff_days", "science_quality_status"):
+            _val = getattr(self, _key)
+            if _val is not None:
+                props[_key] = _val
+        return props
 
 
 @dataclass(frozen=True)
@@ -95,6 +114,7 @@ class SatelliteDataset:
     disclaimer: str
     provider: str
     is_synthetic: bool
+    scientific_metadata: dict[str, Any] | None = None
 
 
 class SatelliteDataProvider(ABC):
@@ -206,6 +226,7 @@ class LiveDataProvider(SatelliteDataProvider):
         dataset_key = (
             f"{norm_city}:{self.settings.stac_max_cloud_cover_pct}:"
             f"{self.settings.stac_lookback_days}:{self.settings.enable_sentinel2_supplement}"
+            f":{self.settings.stac_temporal_match_days}:{self.settings.min_zone_valid_coverage_pct}"
         )
         if self._use_cache and self.settings.cache_ttl_seconds > 0:
             cached = _LIVE_DATASET_CACHE.get(dataset_key)
@@ -227,7 +248,7 @@ class LiveDataProvider(SatelliteDataProvider):
         try:
             processed = await anyio.to_thread.run_sync(process_acquired_data, acquisition)
             zones = build_dynamic_zones(aoi.bbox)
-            aggregated = aggregate_zones_from_processed(processed, zones)
+            aggregated = aggregate_zones_from_processed(processed, zones, min_valid_coverage_pct=self.settings.min_zone_valid_coverage_pct)
         except (ProcessingError, ValueError) as exc:
             raise SatelliteProviderUnavailable(
                 f"Satellite raster processing failed for '{city}': {exc}"
@@ -255,10 +276,40 @@ class LiveDataProvider(SatelliteDataProvider):
                 acquisition_date=processed.acquisition_date,
                 data_quality="observed_l2",
                 is_synthetic=False,
+                            valid_pixel_pct=item.valid_pixel_pct, lst_median_c=item.lst_median_c, lst_std_c=item.lst_std_c,
+                            lst_min_c=item.lst_min_c, lst_max_c=item.lst_max_c, lst_p10_c=item.lst_p10_c, lst_p90_c=item.lst_p90_c,
+                            thermal_valid_count=item.thermal_valid_count, optical_valid_count=item.optical_valid_count,
+                            valid_pixel_count=item.valid_pixel_count, zone_pixel_count=item.zone_pixel_count,
+                            optical_acquisition_date=processed.optical_acquisition_date, temporal_diff_days=processed.temporal_diff_days,
+                            science_quality_status=processed.science_quality_status,
             )
             for item in aggregated
         )
 
+        supplemental_scene = acquisition.supplemental_scene
+        optical_scene_meta = supplemental_scene if (supplemental_scene is not None and processed.science_quality_status == "ok") else acquisition.primary_scene
+        scientific_metadata: dict[str, Any] = {
+            "thermal_scene_id": acquisition.primary_scene.scene_id,
+            "thermal_acquisition_date": processed.acquisition_date,
+            "thermal_cloud_cover_pct": acquisition.primary_scene.cloud_cover_pct,
+            "optical_scene_id": optical_scene_meta.scene_id,
+            "optical_acquisition_date": processed.optical_acquisition_date,
+            "optical_cloud_cover_pct": optical_scene_meta.cloud_cover_pct,
+            "temporal_diff_days": processed.temporal_diff_days,
+            "science_quality_status": processed.science_quality_status,
+            "warnings": list(processed.warnings),
+            "quality_counts": processed.quality_counts,
+            "processing_resolution_m": processed.processing_resolution_m,
+            "thermal_native_resolution_m": processed.thermal_native_resolution_m,
+            "zones_requested": len(zones),
+            "zones_returned": len(aggregated),
+            "zones_excluded": len(zones) - len(aggregated),
+            "primary_scene_id": acquisition.primary_scene.scene_id,
+            "supplemental_scene_id": supplemental_scene.scene_id if supplemental_scene is not None else None,
+            "s2_processing_baseline": supplemental_scene.properties.get("s2:processing_baseline") if supplemental_scene is not None else None,
+            "min_zone_valid_coverage_pct": self.settings.min_zone_valid_coverage_pct,
+            "stac_temporal_match_days": self.settings.stac_temporal_match_days,
+        }
         dataset = SatelliteDataset(
             observations=observations,
             test_area=None,
@@ -266,6 +317,7 @@ class LiveDataProvider(SatelliteDataProvider):
             disclaimer=LIVE_DISCLAIMER,
             provider="planetary_computer",
             is_synthetic=False,
+            scientific_metadata=scientific_metadata,
         )
         if self._use_cache and self.settings.cache_ttl_seconds > 0:
             _LIVE_DATASET_CACHE.set(dataset_key, dataset)

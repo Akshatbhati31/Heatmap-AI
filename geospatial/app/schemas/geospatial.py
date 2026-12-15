@@ -103,6 +103,20 @@ class ZoneProperties(BaseModel):
     acquisition_date: str | None = None
     data_quality: str = Field(min_length=1)
     is_synthetic: bool
+    valid_pixel_pct: float | None = Field(default=None, ge=0, le=100)
+    lst_median_c: float | None = Field(default=None, ge=-30, le=80)
+    lst_std_c: float | None = Field(default=None, ge=0, le=100)
+    lst_min_c: float | None = Field(default=None, ge=-30, le=80)
+    lst_max_c: float | None = Field(default=None, ge=-30, le=80)
+    lst_p10_c: float | None = Field(default=None, ge=-30, le=80)
+    lst_p90_c: float | None = Field(default=None, ge=-30, le=80)
+    thermal_valid_count: int | None = Field(default=None, ge=0)
+    optical_valid_count: int | None = Field(default=None, ge=0)
+    valid_pixel_count: int | None = Field(default=None, ge=0)
+    zone_pixel_count: int | None = Field(default=None, ge=0)
+    optical_acquisition_date: str | None = None
+    temporal_diff_days: float | None = Field(default=None, ge=0)
+    science_quality_status: str | None = None
 
 
 class GeoJSONFeature(BaseModel):

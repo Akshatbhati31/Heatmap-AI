@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from datetime import datetime, timezone
+from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
@@ -38,11 +39,12 @@ from app.services.temperature import classify_lst, compute_lst_celsius_array
 logger = logging.getLogger(__name__)
 
 # Landsat C2 L2 QA_PIXEL bits 0..4: Fill, Dilated Cloud, Cirrus, Cloud, Cloud Shadow
-LANDSAT_QA_INVALID_MASK = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4)
+LANDSAT_QA_INVALID_MASK = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5)  # bit5 Snow; bit7 Water retained valid
 
 # Sentinel-2 L2A Scene Classification Layer (SCL) invalid/cloud classes:
 # 0=No Data, 1=Saturated/Defective, 3=Cloud Shadows, 8=Cloud Medium, 9=Cloud High, 10=Thin Cirrus
-SENTINEL2_SCL_INVALID_CLASSES = (0, 1, 3, 8, 9, 10)
+SENTINEL2_SCL_INVALID_CLASSES = (0, 1, 3, 8, 9, 10, 11)  # 11 = snow/ice
+LANDSAT_QA_RADSAT_INVALID_MASK = 1  # bit0 saturated
 
 NDVI_VEGETATION_THRESHOLD = 0.2
 NDBI_BUILT_UP_THRESHOLD = 0.0
@@ -93,6 +95,13 @@ class ProcessedEnvironmentData:
     acquisition_date: str
     cloud_cover_pct: float
     is_synthetic: Literal[False] = False
+    optical_acquisition_date: str | None = None
+    temporal_diff_days: float | None = None
+    science_quality_status: str = "ok"
+    quality_counts: dict = field(default_factory=dict)
+    processing_resolution_m: float | None = None
+    thermal_native_resolution_m: float | None = None
+    warnings: tuple[str, ...] = ()
 
 
 def build_quality_mask(
@@ -255,6 +264,22 @@ def _process_optical_scene(
     return ndvi, ndbi, optical_valid_mask, target_crs, target_tf, target_h, target_w
 
 
+def _parse_scene_datetime(value: str) -> datetime | None:
+    try:
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
+def _temporal_diff_days(first: str, second: str) -> float | None:
+    a = _parse_scene_datetime(first)
+    b = _parse_scene_datetime(second)
+    if a is None or b is None:
+        return None
+    return abs((a - b).total_seconds()) / 86400.0
+
+
 def process_acquired_data(
     acquisition: AcquisitionResult,
     *,
@@ -272,6 +297,8 @@ def process_acquired_data(
 
     # Determine optical source: prefer Sentinel-2 L2A when available (higher resolution),
     # falling back to Landsat C2 L2 optical bands if Sentinel-2 is absent or invalid.
+    science_warnings: list[str] = []
+    science_status = "ok"
     optical_scene: AcquiredScene = primary
     if acquisition.supplemental_scene is not None:
         try:
@@ -290,6 +317,8 @@ def process_acquired_data(
             )
             optical_scene = acquisition.supplemental_scene
         except (RasterReadError, ProcessingError) as exc:
+            science_status = "degraded_optical_fallback"
+            science_warnings.append(str(exc))
             logger.warning(
                 "Sentinel-2 optical processing failed (%s); falling back to Landsat optical bands",
                 exc,
@@ -323,6 +352,9 @@ def process_acquired_data(
         )
 
     # Read and align Landsat thermal band + Landsat QA to the reference grid
+    radsat_mask: np.ndarray | None = None
+    if acquisition.supplemental_scene is None and science_status == "ok":
+        science_status = "landsat_optical_only"
     try:
         thermal_win = read_band_window(thermal_asset, acquisition.aoi_bbox, max_dim=max_dim)
         thermal_aligned = align_to_reference(thermal_win, ref_crs, ref_tf, ref_h, ref_w)
@@ -339,12 +371,18 @@ def process_acquired_data(
                 qa_win, ref_crs, ref_tf, ref_h, ref_w, is_categorical=True
             )
             landsat_qa_mask = build_quality_mask(qa_aligned, primary.collection)
+        if "qa_radsat" in primary.bands:
+            rad_win = read_band_window(primary.bands["qa_radsat"], acquisition.aoi_bbox, max_dim=max_dim, is_categorical=True)
+            rad_aligned = align_to_reference(rad_win, ref_crs, ref_tf, ref_h, ref_w, is_categorical=True)
+            radsat_mask = np.isfinite(rad_aligned.data) & ((np.rint(rad_aligned.data).astype(np.int64) & LANDSAT_QA_RADSAT_INVALID_MASK) == 0)
     except RasterReadError as exc:
         raise ProcessingError(f"Failed to read Landsat thermal/QA raster: {exc}") from exc
 
     thermal_base_mask = thermal_aligned.valid_mask
     if landsat_qa_mask is not None:
         thermal_base_mask &= landsat_qa_mask
+    if radsat_mask is not None:
+        thermal_base_mask &= radsat_mask
 
     lst_c, thermal_valid_mask = compute_lst_celsius_array(
         thermal_aligned.data,
@@ -367,6 +405,21 @@ def process_acquired_data(
     mean_ndvi = round(float(np.mean(ndvi[optical_valid_mask])), 4)
     mean_ndbi = round(float(np.mean(ndbi[optical_valid_mask])), 4)
 
+    quality_counts = {
+        "total_pixels": int(thermal_valid_mask.size),
+        "thermal_valid": int(np.count_nonzero(thermal_valid_mask)),
+        "optical_valid": int(np.count_nonzero(optical_valid_mask)),
+        "both_valid": int(np.count_nonzero(thermal_valid_mask & optical_valid_mask)),
+        "thermal_valid_pct": thermal_valid_pct,
+        "optical_valid_pct": optical_valid_pct,
+        "valid_pixel_pct": valid_pixel_pct,
+    }
+    temporal_diff_days = (
+        _temporal_diff_days(primary.acquisition_date, acquisition.supplemental_scene.acquisition_date)
+        if acquisition.supplemental_scene is not None and optical_scene is acquisition.supplemental_scene
+        else None
+    )
+    processing_resolution_m = abs(ref_tf.a) if ref_crs.is_projected else None
     return ProcessedEnvironmentData(
         city=acquisition.city,
         aoi_bbox=acquisition.aoi_bbox,
@@ -395,4 +448,11 @@ def process_acquired_data(
         acquisition_date=primary.acquisition_date,
         cloud_cover_pct=primary.cloud_cover_pct,
         is_synthetic=False,
+            optical_acquisition_date=optical_scene.acquisition_date,
+            temporal_diff_days=temporal_diff_days,
+            science_quality_status=science_status,
+            quality_counts=quality_counts,
+            processing_resolution_m=processing_resolution_m,
+            thermal_native_resolution_m=thermal_asset.raster.resolution_m,
+            warnings=tuple(science_warnings),
     )

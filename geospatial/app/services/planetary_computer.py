@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -349,28 +348,22 @@ class PlanetaryComputerClient:
                     is_synthetic=False,
                 )
 
-            landsat_task = self.select_and_validate_scene(
-                client, LANDSAT_COLLECTION, aoi_bbox, start_iso, end_iso
-            )
-            sentinel_task = self.select_and_validate_scene(
-                client, SENTINEL2_COLLECTION, aoi_bbox, start_iso, end_iso
-            )
-            landsat_res, sentinel_res = await asyncio.gather(
-                landsat_task, sentinel_task, return_exceptions=True
-            )
-
-            if isinstance(landsat_res, BaseException):
-                raise landsat_res
-
-            supplemental_scene: AcquiredScene | None = None
-            if isinstance(sentinel_res, BaseException):
-                logger.info(
-                    "Optional Sentinel-2 L2A supplement unavailable for '%s': %s",
-                    city,
-                    sentinel_res,
-                )
+            landsat_res = await self.select_and_validate_scene(client, LANDSAT_COLLECTION, aoi_bbox, start_iso, end_iso)
+            landsat_dt = datetime.fromisoformat(landsat_res.acquisition_date.replace('Z', '+00:00'))
+            match = timedelta(days=self.settings.stac_temporal_match_days)
+            s2_start_dt = max(start_dt, landsat_dt - match)
+            s2_end_dt = min(end_dt, landsat_dt + match)
+            s2_start_iso = s2_start_dt.strftime('%Y-%m-%dT%H:%M:%SZ')
+            s2_end_iso = s2_end_dt.strftime('%Y-%m-%dT%H:%M:%SZ')
+            if s2_start_dt > s2_end_dt:
+                logger.info("Optional Sentinel-2 L2A supplement unavailable for '%s': temporal window empty", city)
+                supplemental_scene = None
             else:
-                supplemental_scene = sentinel_res
+                try:
+                    supplemental_scene = await self.select_and_validate_scene(client, SENTINEL2_COLLECTION, aoi_bbox, s2_start_iso, s2_end_iso)
+                except Exception as exc:
+                    logger.info("Optional Sentinel-2 L2A supplement unavailable for '%s': %s", city, exc)
+                    supplemental_scene = None
 
             return AcquisitionResult(
                 city=city,
