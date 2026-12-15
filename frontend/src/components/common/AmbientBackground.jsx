@@ -1,19 +1,9 @@
 export default function AmbientBackground() {
   return (
-    <div aria-hidden="true">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       <div className="ambient-grid" />
-      <div
-        className="ambient-glow -left-32 top-16 h-[420px] w-[420px] bg-frost-500/20"
-        style={{ opacity: 0.18 }}
-      />
-      <div
-        className="ambient-glow -right-40 top-[28rem] h-[520px] w-[520px] bg-thermal-500/25"
-        style={{ opacity: 0.14 }}
-      />
-      <div
-        className="ambient-glow bottom-0 left-1/3 h-[360px] w-[360px] bg-electric/20"
-        style={{ opacity: 0.1 }}
-      />
+      <div className="ambient-glow left-[-12%] top-[-22%] h-[540px] w-[540px] bg-frost-500/[0.05]" />
+      <div className="ambient-glow bottom-[-32%] right-[-16%] h-[640px] w-[640px] bg-thermal-500/[0.035]" />
     </div>
   )
 }

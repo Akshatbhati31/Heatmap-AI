@@ -79,6 +79,28 @@
     @apply relative min-h-screen overflow-x-clip;
   }
 
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 2000;
+    transform: translateY(-160%);
+    border-radius: 0.6rem;
+    border: 1px solid rgba(54, 200, 174, 0.35);
+    background: #14181e;
+    padding: 0.6rem 0.9rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #f2f5f7;
+    transition: transform 160ms ease;
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+  }
+
   .ambient-grid {
     position: fixed;
     inset: 0;
