@@ -1,0 +1,87 @@
+{
+  "test_area": {
+    "name": "Synthetic Demo Grid",
+    "city_label": "Demo City",
+    "description": "A small synthetic grid of illustrative zones used to demonstrate the HEATMAP AI pipeline. The grid is centred near Delhi, India, only to give the map a land context. It is not a study of Delhi and does not represent real neighbourhoods.",
+    "center": {
+      "lat": 28.6139,
+      "lon": 77.209
+    },
+    "disclaimer": "All polygons and measurements in this dataset are synthetic and illustrative. They are not satellite observations, do not describe real neighbourhoods, and must not be used for real planning decisions."
+  },
+  "grid": {
+    "rows": 2,
+    "columns": 3,
+    "cell_width_deg": 0.016,
+    "cell_height_deg": 0.013,
+    "gap_deg": 0.0025
+  },
+  "zones": [
+    {
+      "zone_id": "zone_001",
+      "name": "Sample Zone 01 · North-West",
+      "row": 1,
+      "col": 0,
+      "land_surface_temp_c": 42.3,
+      "ndvi": 0.08,
+      "ndbi": 0.58,
+      "vegetation_pct": 8.0,
+      "built_up_pct": 86.0
+    },
+    {
+      "zone_id": "zone_002",
+      "name": "Sample Zone 02 · North",
+      "row": 1,
+      "col": 1,
+      "land_surface_temp_c": 40.1,
+      "ndvi": 0.15,
+      "ndbi": 0.48,
+      "vegetation_pct": 15.0,
+      "built_up_pct": 74.0
+    },
+    {
+      "zone_id": "zone_003",
+      "name": "Sample Zone 03 · North-East",
+      "row": 1,
+      "col": 2,
+      "land_surface_temp_c": 36.8,
+      "ndvi": 0.32,
+      "ndbi": 0.22,
+      "vegetation_pct": 34.0,
+      "built_up_pct": 48.0
+    },
+    {
+      "zone_id": "zone_004",
+      "name": "Sample Zone 04 · South-West",
+      "row": 0,
+      "col": 0,
+      "land_surface_temp_c": 34.2,
+      "ndvi": 0.52,
+      "ndbi": 0.02,
+      "vegetation_pct": 58.0,
+      "built_up_pct": 22.0
+    },
+    {
+      "zone_id": "zone_005",
+      "name": "Sample Zone 05 · South",
+      "row": 0,
+      "col": 1,
+      "land_surface_temp_c": 38.0,
+      "ndvi": 0.24,
+      "ndbi": 0.35,
+      "vegetation_pct": 26.0,
+      "built_up_pct": 61.0
+    },
+    {
+      "zone_id": "zone_006",
+      "name": "Sample Zone 06 · South-East",
+      "row": 0,
+      "col": 2,
+      "land_surface_temp_c": 35.5,
+      "ndvi": 0.44,
+      "ndbi": 0.12,
+      "vegetation_pct": 47.0,
+      "built_up_pct": 33.0
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+name: heatmap-ai
+
+services:
+  geospatial:
+    build:
+      context: ./geospatial
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8001
+      DATA_MODE: demo
+      DEMO_CITY: Demo City
+    ports:
+      - "${GEOSPATIAL_PORT:-8001}:8001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  ml-ai:
+    build:
+      context: ./ml-ai
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8000
+      GEOSPATIAL_API_URL: ${GEOSPATIAL_API_URL:-http://geospatial:8001}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    ports:
+      - "${ML_AI_PORT:-8000}:8000"
+    depends_on:
+      geospatial:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      ml-ai:
+        condition: service_healthy

@@ -1,0 +1,46 @@
+"""HEATMAP AI — ML & AI FastAPI service (port 8000)."""
+
+from __future__ import annotations
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__
+from app.core.config import get_settings
+from app.routes.analyze import router as analyze_router
+from app.routes.health import router as health_router
+
+settings = get_settings()
+
+app = FastAPI(
+    title="HEATMAP AI — ML & AI Service",
+    version=__version__,
+    description=(
+        "Public analysis API for HEATMAP AI. It fetches environmental measurements "
+        "from the independent geospatial service, applies transparent rule-based "
+        "scoring, ranks candidate cooling actions, and optionally enriches zone "
+        "explanations with Gemini. Deterministic fallback is always available."
+    ),
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+app.include_router(health_router)
+app.include_router(analyze_router)
+
+
+@app.get("/", include_in_schema=False)
+async def root() -> dict:
+    return {
+        "service": "heatmap-ml-ai",
+        "version": __version__,
+        "docs": "/docs",
+        "health": "/health",
+        "analyze": "/api/v1/analyze",
+    }

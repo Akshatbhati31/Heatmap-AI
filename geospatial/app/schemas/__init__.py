@@ -1,0 +1,1 @@
+"""Geospatial service HTTP schemas."""
