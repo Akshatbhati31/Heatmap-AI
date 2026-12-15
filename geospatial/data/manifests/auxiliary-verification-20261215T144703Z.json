@@ -1,0 +1,152 @@
+{
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "detail": "matched_rows=48",
+      "name": "weather:scenes_matched",
+      "passed": true
+    },
+    {
+      "detail": "max_diff=-18.41925175",
+      "name": "weather:no_future",
+      "passed": true
+    },
+    {
+      "detail": "48/48",
+      "name": "weather:mandatory_present:temperature_2m_c",
+      "passed": true
+    },
+    {
+      "detail": "48/48",
+      "name": "weather:mandatory_present:relative_humidity_2m_pct",
+      "passed": true
+    },
+    {
+      "detail": "48/48",
+      "name": "weather:mandatory_present:wind_speed_10m_ms",
+      "passed": true
+    },
+    {
+      "detail": "48/48",
+      "name": "weather:mandatory_present:shortwave_radiation_wm2",
+      "passed": true
+    },
+    {
+      "detail": "48/48",
+      "name": "weather:mandatory_present:precipitation_mm",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "elevation:aspect:checksum",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "elevation:elevation:checksum",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "elevation:relief:checksum",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "elevation:slope:checksum",
+      "passed": true
+    },
+    {
+      "detail": "EPSG:32643",
+      "name": "elevation:crs_32643",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "elevation:range_matches_sidecar",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "landcover:fractions_100m:checksum",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "landcover:landcover_10m:checksum",
+      "passed": true
+    },
+    {
+      "detail": "[10, 20, 30, 40, 50, 60, 80, 90]",
+      "name": "landcover:class_codes_official",
+      "passed": true
+    },
+    {
+      "detail": "EPSG:32643",
+      "name": "landcover:crs_32643",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "landcover:fractions_0_1",
+      "passed": true
+    },
+    {
+      "detail": "max=4473m",
+      "name": "landcover:water_distance_nonneg",
+      "passed": true
+    }
+  ],
+  "elevation": {
+    "max_m": 291.5986328125,
+    "min_m": 191.51251220703125,
+    "present": true,
+    "tile_id": "Copernicus_DSM_COG_10_N28_00_E077_00_DEM",
+    "valid_coverage_pct": 96.206
+  },
+  "generated_at": "2026-12-15T14:47:03Z",
+  "landcover": {
+    "class_fractions_10m": {
+      "10": 0.284048,
+      "20": 0.025641,
+      "30": 0.028892,
+      "40": 0.056854,
+      "50": 0.577954,
+      "60": 0.013347,
+      "80": 0.012779,
+      "90": 0.000485
+    },
+    "present": true,
+    "tile_id": "ESA_WorldCover_10m_2021_v200_N27E075",
+    "year": 2021
+  },
+  "note": "Previews are genuine-data renders (elevation scaled, landcover codes x2 grayscale, temperature timeline). No fabricated values.",
+  "schema_version": 1,
+  "weather": {
+    "diff_minutes_max": -18.41925175,
+    "diff_minutes_min": -25.009597616666667,
+    "distinct_scenes": 16,
+    "elapsed_s": 26.391,
+    "mandatory_coverage": {
+      "precipitation_mm": 48,
+      "relative_humidity_2m_pct": 48,
+      "shortwave_radiation_wm2": 48,
+      "temperature_2m_c": 48,
+      "wind_speed_10m_ms": 48
+    },
+    "matched": 48,
+    "present": true,
+    "rows": 48,
+    "stats": {
+      "cache_hits": 6,
+      "failed": 0,
+      "requests": 90,
+      "response_bytes": 686276
+    },
+    "unique_returned_grid_points": [
+      "28.5,77.25",
+      "28.75,77.0",
+      "28.75,77.25"
+    ]
+  }
+}
