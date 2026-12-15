@@ -5,14 +5,36 @@ import { cn } from '../../utils/cn'
 const SPRING = { type: 'spring', stiffness: 420, damping: 34, mass: 0.9 }
 
 const SIZES = {
-  sm: 'px-2.5 py-1 text-[10px]',
-  md: 'px-3.5 py-1.5 text-[11px]',
+  sm: 'min-h-[30px] px-3 text-xs',
+  md: 'min-h-[36px] px-4 text-[13px]',
+}
+
+const TONES = {
+  light: {
+    track: 'bg-plaster-2 border border-line-soft',
+    thumb: 'bg-paper shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_1px_2px_rgba(17,24,27,0.12),0_4px_10px_-6px_rgba(17,24,27,0.35)]',
+    on: 'text-ink',
+    off: 'text-ink-3 hover:text-ink',
+  },
+  glass: {
+    track: 'bg-transparent',
+    thumb: 'bg-ink shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_6px_14px_-8px_rgba(17,24,27,0.8)]',
+    on: 'text-paper',
+    off: 'text-ink-2 hover:text-ink',
+  },
+  night: {
+    track: 'bg-night-3 border border-night-line',
+    thumb: 'bg-night-text shadow-[0_6px_14px_-8px_rgba(0,0,0,0.8)]',
+    on: 'text-night',
+    off: 'text-night-muted hover:text-night-text',
+  },
 }
 
 /**
  * Segmented control with a sliding thumb.
  * Adapted from Cult UI "halo-segmented" (MIT): Base UI primitives dropped for
- * plain buttons, frosted gradient rim kept, thumb measured instead of layout-animated.
+ * plain buttons, thumb measured instead of layout-animated, gradient rim
+ * replaced by solid Survey Plate tones (light, glass, night).
  */
 export default function Segmented({
   items,
@@ -22,7 +44,9 @@ export default function Segmented({
   className,
   ariaLabel = 'View options',
   size = 'md',
+  tone = 'light',
 }) {
+  const palette = TONES[tone] ?? TONES.light
   const reduceMotion = useReducedMotion()
   const trackRef = useRef(null)
   const itemRefs = useRef(new Map())
@@ -82,14 +106,15 @@ export default function Segmented({
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
       className={cn(
-        'relative inline-flex max-w-full rounded-full border border-white/[0.09] bg-white/[0.025] p-1 backdrop-blur-md',
+        'relative inline-flex max-w-full rounded-full p-1',
+        palette.track,
         className,
       )}
     >
       <div ref={trackRef} className="relative flex min-w-0 items-center">
         <motion.span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 rounded-full border border-white/[0.1] bg-gradient-to-b from-white/[0.09] to-white/[0.02] shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_6px_18px_-10px_rgba(0,0,0,0.8)]"
+          className={cn('pointer-events-none absolute inset-y-0 left-0 rounded-full', palette.thumb)}
           initial={false}
           animate={{ x: thumb.x, width: thumb.width }}
           transition={reduceMotion ? { duration: 0 } : SPRING}
@@ -109,9 +134,9 @@ export default function Segmented({
               tabIndex={active ? 0 : -1}
               onClick={() => select(item.value)}
               className={cn(
-                'relative z-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-mono uppercase tracking-[0.12em] transition-colors duration-200',
+                'relative z-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-colors duration-200',
                 SIZES[size] ?? SIZES.md,
-                active ? 'text-white' : 'text-slate-500 hover:text-slate-200',
+                active ? palette.on : palette.off,
                 item.disabled && 'cursor-not-allowed opacity-40',
               )}
             >

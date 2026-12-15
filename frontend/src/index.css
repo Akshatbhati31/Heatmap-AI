@@ -1,549 +1,398 @@
 @tailwind base;
+
+/* ------------------------------------------------------------------
+ * Glass material tokens. One material, three tones, used only on
+ * floating layers that sit over content (nav, map controls, the scene
+ * rail, hero actions). Dense readings stay on opaque paper.
+ * ------------------------------------------------------------------ */
+:root {
+  --glass-blur: 1.5px;              /* blur behind refracting glass */
+  --glass-blur-fallback: 16px;      /* frosted fallback without SVG refraction */
+  --glass-saturate: 1.35;
+  --glass-press-scale: 0.97;
+  --glass-focus: 0 0 0 2px #e8ebe9, 0 0 0 4px #11181b;
+
+  --glass-light-tint: rgba(246, 247, 246, 0.58);
+  --glass-light-fallback: rgba(246, 247, 246, 0.86);
+  --glass-light-text: #11181b;
+  --glass-light-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 12px 16px -12px rgba(255, 255, 255, 0.75), inset 0 -1px 0 rgba(17, 24, 27, 0.07),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 0 1px rgba(17, 24, 27, 0.07), 0 2px 4px rgba(17, 24, 27, 0.05),
+    0 18px 40px -22px rgba(17, 24, 27, 0.45);
+
+  --glass-ink-tint: rgba(17, 24, 27, 0.9);
+  --glass-ink-fallback: rgba(17, 24, 27, 0.94);
+  --glass-ink-text: #f6f7f6;
+  --glass-ink-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 12px 16px -12px rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(17, 24, 27, 0.25), 0 14px 30px -16px rgba(17, 24, 27, 0.6);
+
+  --glass-night-tint: rgba(21, 29, 33, 0.52);
+  --glass-night-fallback: rgba(21, 29, 33, 0.9);
+  --glass-night-text: #e6ecea;
+  --glass-night-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 18px 40px -20px rgba(0, 0, 0, 0.75);
+}
+
 @tailwind components;
 @tailwind utilities;
 
-/* THERMAL ATLAS
-   Obsidian instrument surface, porcelain type, thermal orange for heat,
-   cooling teal for interventions. Glass is reserved for floating layers. */
+/* SURVEY PLATE
+   Cool mineral plaster, ink type, a night instrument for thermal views.
+   Colour is reserved for data: heat priority, vegetation, cooling.
+   No decorative gradients. See docs/DESIGN_SYSTEM.md. */
 
 @layer base {
   :root {
-    color-scheme: dark;
-    --ink: #080a0d;
-    --panel: #14181e;
-    --raised: #1b2027;
-    --line: rgba(242, 245, 247, 0.09);
-    --line-strong: rgba(242, 245, 247, 0.16);
-    --text-1: #f2f5f7;
-    --text-2: #a7b0bc;
-    --text-3: #7e8794;
-    --thermal: #ff693d;
-    --cooling: #36c8ae;
+    color-scheme: light;
+    --plaster: #e8ebe9;
+    --paper: #f6f7f6;
+    --ink: #11181b;
+    --ink-2: #384347;
+    --ink-3: #56636a;
+    --line: #c9d0ce;
+    --line-soft: #dae0de;
+    --night: #0e1417;
+    --cool: #0f6e62;
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  * {
-    border-color: var(--line);
+    --nav-h: 76px;
   }
 
   html {
-    scroll-behavior: smooth;
-    background: var(--ink);
+    background: var(--plaster);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply min-h-screen bg-ink-950 font-sans text-mist antialiased;
-    background-image:
-      radial-gradient(ellipse 60% 38% at 8% -6%, rgba(255, 105, 61, 0.05), transparent 62%),
-      radial-gradient(ellipse 55% 36% at 96% -2%, rgba(54, 200, 174, 0.05), transparent 64%),
-      linear-gradient(180deg, #0a0d11 0%, #080a0d 48%, #090b0f 100%);
-    background-attachment: fixed;
-  }
-
-  ::selection {
-    background: rgba(54, 200, 174, 0.28);
-    color: #f2f5f7;
+    @apply min-h-screen bg-plaster font-sans text-ink-2 antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+    text-rendering: optimizeLegibility;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    @apply font-display text-porcelain;
-    letter-spacing: -0.025em;
+    @apply font-display text-ink;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: #11181b;
+    color: #f6f7f6;
   }
 
   :focus-visible {
-    outline: 2px solid rgba(54, 200, 174, 0.85);
-    outline-offset: 3px;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  .on-night :focus-visible {
+    outline-color: #e6ecea;
   }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(167, 176, 188, 0.22);
-    border-radius: 999px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(54, 200, 174, 0.45);
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
 @layer components {
-  .app-shell {
-    @apply relative min-h-screen overflow-x-clip;
+  /* ---------- type ---------- */
+  .wide {
+    font-stretch: 116%;
+  }
+  .semiwide {
+    font-stretch: 106%;
+  }
+  .narrow {
+    font-stretch: 86%;
   }
 
-  .skip-link {
-    position: fixed;
-    top: 0.75rem;
-    left: 0.75rem;
-    z-index: 2000;
-    transform: translateY(-160%);
-    border-radius: 0.6rem;
-    border: 1px solid rgba(54, 200, 174, 0.35);
-    background: #14181e;
-    padding: 0.6rem 0.9rem;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: #f2f5f7;
-    transition: transform 160ms ease;
+  .display-xl {
+    @apply font-display font-semibold text-ink;
+    font-stretch: 116%;
+    font-size: clamp(2.6rem, 6.4vw, 5.6rem);
+    line-height: 0.94;
+    letter-spacing: -0.035em;
+  }
+  /* Hero title also scales with viewport height so the pinned hero fits short laptop screens. */
+  .hero-title {
+    font-size: clamp(2.6rem, min(6.4vw, 8.6vh), 5.6rem);
   }
 
-  .skip-link:focus-visible {
-    transform: translateY(0);
+  .display-lg {
+    @apply font-display font-semibold text-ink;
+    font-stretch: 112%;
+    font-size: clamp(2rem, 4.2vw, 3.6rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
   }
 
-  .ambient-grid {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image:
-      linear-gradient(rgba(242, 245, 247, 0.028) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(242, 245, 247, 0.028) 1px, transparent 1px);
-    background-size: 72px 72px;
-    mask-image: radial-gradient(ellipse 85% 60% at 50% 0%, black 5%, transparent 78%);
-    -webkit-mask-image: radial-gradient(ellipse 85% 60% at 50% 0%, black 5%, transparent 78%);
+  .display-md {
+    @apply font-display font-semibold text-ink;
+    font-stretch: 108%;
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+    line-height: 1.06;
+    letter-spacing: -0.025em;
   }
 
-  .ambient-glow {
-    position: fixed;
-    pointer-events: none;
-    z-index: 0;
-    border-radius: 999px;
-    filter: blur(110px);
-    opacity: 0.3;
+  .lede {
+    @apply text-[1.0625rem] leading-[1.6] text-ink-2;
+    max-width: 62ch;
   }
 
-  /* Solid instrument panel. This is the default surface, not glass. */
-  .glass-card {
-    @apply relative overflow-hidden rounded-2xl border shadow-card;
-    border-color: var(--line);
-    background:
-      linear-gradient(180deg, rgba(242, 245, 247, 0.035), transparent 38%),
-      linear-gradient(180deg, #12161c 0%, #0e1116 100%);
+  .kicker {
+    @apply inline-flex items-center gap-2 font-mono text-xs text-ink-3;
   }
 
-  .glass-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(115deg, rgba(255, 255, 255, 0.05), transparent 30%, transparent 74%, rgba(54, 200, 174, 0.025));
-    opacity: 0.7;
+  .label {
+    @apply font-mono text-2xs text-ink-3;
   }
 
-  .glass-card-interactive {
-    @apply transition duration-300;
+  .num {
+    @apply font-mono;
+    font-variant-numeric: tabular-nums;
   }
 
-  .glass-card-interactive:hover {
-    border-color: rgba(54, 200, 174, 0.24);
-    transform: translateY(-2px);
-    box-shadow:
-      0 0 0 1px rgba(54, 200, 174, 0.05),
-      0 30px 90px -55px rgba(0, 0, 0, 0.95),
-      0 0 60px -38px rgba(54, 200, 174, 0.3);
+  /* ---------- surfaces ---------- */
+  .page-shell {
+    @apply relative mx-auto w-full max-w-[1440px] px-4 pb-20 pt-24 sm:px-6 sm:pt-28 lg:px-10;
   }
 
-  /* The one true glass material: floating nav, map dock, inspectors. */
-  .glass-float {
-    background: linear-gradient(180deg, rgba(23, 27, 34, 0.72), rgba(11, 14, 18, 0.78));
-    border: 1px solid rgba(242, 245, 247, 0.1);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.07),
-      0 24px 70px -34px rgba(0, 0, 0, 0.9);
-    backdrop-filter: blur(18px) saturate(130%);
-    -webkit-backdrop-filter: blur(18px) saturate(130%);
+  .plate {
+    @apply rounded-[14px] border border-line-soft bg-paper;
   }
 
-  .glass-inset {
-    @apply rounded-xl border;
-    border-color: rgba(242, 245, 247, 0.07);
-    background: rgba(8, 10, 13, 0.5);
+  .plate-raised {
+    @apply rounded-[14px] border border-line-soft bg-paper shadow-plate;
   }
 
-  .panel {
-    @apply relative rounded-2xl border;
-    border-color: var(--line);
-    background: linear-gradient(180deg, #12161c 0%, #0e1116 100%);
+  .well {
+    @apply rounded-[10px] bg-plaster-2;
   }
 
-  .eyebrow {
-    @apply inline-flex items-center gap-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-frost-400;
+  .night-plate {
+    @apply rounded-[14px] border border-night-line bg-night-2 text-night-text;
   }
 
-  .eyebrow::before {
-    content: '';
-    @apply h-px w-6 bg-thermal-500/70;
+  .rule {
+    @apply h-px w-full bg-line;
+  }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    @apply relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 font-display text-sm font-medium;
+    min-height: 44px;
+    transition:
+      transform 180ms var(--ease-out),
+      background-color 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-45;
   }
 
   .btn-primary {
-    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl border px-5 py-3 font-display text-sm font-semibold transition duration-300;
-    border-color: rgba(255, 181, 155, 0.5);
-    background: linear-gradient(120deg, #ff8e66, #ff693d 55%, #e5542b);
-    color: #080a0d;
-    box-shadow: 0 0 40px -16px rgba(255, 105, 61, 0.75);
+    @apply bg-ink text-paper;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 1px 2px rgba(17, 24, 27, 0.25),
+      0 10px 22px -14px rgba(17, 24, 27, 0.7);
   }
-
-  .btn-primary:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.06);
-    box-shadow: 0 0 50px -14px rgba(255, 105, 61, 0.85);
-  }
-
-  .btn-primary:active {
-    transform: translateY(0);
+  .btn-primary:hover:not(:disabled) {
+    @apply bg-[#223035];
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3 font-display text-sm font-medium transition duration-300;
-    border-color: var(--line-strong);
-    background: rgba(242, 245, 247, 0.03);
-    color: #e6eaee;
+    @apply border border-line bg-paper text-ink;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    @apply border-ink-3 bg-white;
   }
 
-  .btn-secondary:hover {
-    border-color: rgba(54, 200, 174, 0.38);
-    background: rgba(54, 200, 174, 0.06);
-    color: #f2f5f7;
+  .btn-quiet {
+    @apply text-ink-2;
+    min-height: 40px;
+    padding-inline: 0.875rem;
+  }
+  .btn-quiet:hover:not(:disabled) {
+    @apply bg-plaster-2 text-ink;
   }
 
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-mist transition;
-  }
-  .btn-ghost:hover {
-    @apply border-white/10 bg-white/[0.04] text-porcelain;
+  .btn-sm {
+    min-height: 36px;
+    @apply px-3.5 text-[13px];
   }
 
-  .icon-button {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border text-mist transition;
-    border-color: var(--line-strong);
-    background: rgba(242, 245, 247, 0.03);
-  }
-  .icon-button:hover {
-    border-color: rgba(54, 200, 174, 0.4);
-    background: rgba(54, 200, 174, 0.08);
-    color: #f2f5f7;
-  }
-
-  .chip {
-    @apply inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-mist;
-    border-color: var(--line-strong);
-    background: rgba(242, 245, 247, 0.03);
-  }
-
-  .data-label {
-    @apply font-mono text-[10px] uppercase tracking-[0.16em] text-[#7e8794];
-  }
-
-  .metric-value {
-    @apply font-display text-3xl font-semibold tracking-tight text-porcelain;
-  }
-
-  .text-gradient-heat {
-    background: linear-gradient(105deg, #f2f5f7 8%, #ffb59b 42%, #ff693d 78%, #e5462b 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .text-gradient-cool {
-    background: linear-gradient(105deg, #f2f5f7 8%, #c2f0e8 42%, #36c8ae 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .page-shell {
-    @apply relative z-10 mx-auto w-full max-w-[1500px] px-4 pb-20 pt-8 sm:px-6 lg:px-8;
-  }
-
-  .section-rule {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(242, 245, 247, 0.12) 18%, rgba(255, 105, 61, 0.28) 50%, rgba(242, 245, 247, 0.12) 82%, transparent);
-  }
-
-  .priority-ring {
-    @apply relative grid place-items-center rounded-full;
-    background: conic-gradient(var(--ring-color, #ff693d) calc(var(--score, 0) * 1%), rgba(167, 176, 188, 0.14) 0);
-    box-shadow: 0 0 34px -18px var(--ring-color, #ff693d);
-  }
-
-  .priority-ring::after {
-    content: '';
-    position: absolute;
-    inset: 6px;
-    border-radius: 999px;
-    background: #0e1116;
-    border: 1px solid rgba(242, 245, 247, 0.07);
-  }
-
-  .priority-ring > * {
-    position: relative;
-    z-index: 1;
-  }
-
-  .scan-overlay {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .scan-overlay::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 35%;
-    background: linear-gradient(180deg, transparent, rgba(54, 200, 174, 0.06), transparent);
-    animation: scan 8s linear infinite;
-  }
-
-  .skeleton {
-    background: linear-gradient(90deg, rgba(242, 245, 247, 0.03), rgba(242, 245, 247, 0.07), rgba(242, 245, 247, 0.03));
-    background-size: 200% 100%;
-    @apply animate-shimmer rounded-lg;
-  }
-
-  .map-shell {
-    @apply relative overflow-hidden rounded-2xl border bg-ink-950;
-    border-color: var(--line);
-  }
-
-  .map-shell .leaflet-container {
-    background: #0a0d11;
-    font-family: Inter, sans-serif;
-    z-index: 0;
-  }
-
-  .map-shell .map-tiles-dark {
-    filter: invert(0.93) hue-rotate(180deg) brightness(0.68) contrast(1.28) saturate(0.32);
-  }
-
-  .map-shell .leaflet-control-attribution {
-    background: rgba(8, 10, 13, 0.78) !important;
-    color: #7e8794 !important;
-    font-size: 9px;
-    backdrop-filter: blur(6px);
-  }
-
-  .map-shell .leaflet-control-attribution a {
-    color: #a7b0bc !important;
-  }
-
-  .map-shell .leaflet-control-zoom a {
-    background: rgba(14, 17, 22, 0.94) !important;
-    color: #d7dde4 !important;
-    border-color: rgba(242, 245, 247, 0.12) !important;
-  }
-
-  .map-shell .leaflet-control-zoom a:hover {
-    color: #36c8ae !important;
-  }
-
-  .map-shell .leaflet-tooltip {
-    border: 1px solid rgba(54, 200, 174, 0.22);
-    border-radius: 10px;
-    background: rgba(8, 10, 13, 0.95);
-    color: #e6eaee;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
-    font-family: Inter, sans-serif;
-    font-size: 11px;
-    padding: 8px 10px;
-    backdrop-filter: blur(10px);
-  }
-
-  .map-shell .leaflet-tooltip-top::before {
-    border-top-color: rgba(54, 200, 174, 0.22);
-  }
-
-  .heat-glow {
-    filter: blur(18px);
-    mix-blend-mode: screen;
-    pointer-events: none;
-  }
-
-  .zone-path {
-    transition: fill-opacity 240ms ease, stroke-opacity 240ms ease;
-    cursor: pointer;
-  }
-
-  .zone-path.is-selected {
-    stroke-dasharray: 7 5;
-    animation: zone-dash 20s linear infinite;
-  }
-
-  .intervention-pin {
-    filter: drop-shadow(0 0 6px rgba(54, 200, 174, 0.9));
-  }
-
-  .intervention-halo {
-    animation: marker-pulse 3s ease-in-out infinite;
-  }
-
-  /* Hero canvas frame. The Three.js scene fills it. */
-  .hero-scene {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border-radius: 24px;
-    border: 1px solid rgba(242, 245, 247, 0.12);
-    background:
-      radial-gradient(ellipse 70% 45% at 50% 105%, rgba(255, 105, 61, 0.12), transparent 68%),
-      radial-gradient(ellipse 55% 45% at 12% 8%, rgba(54, 200, 174, 0.1), transparent 64%),
-      linear-gradient(180deg, #0b0e13 0%, #080a0d 62%, #0a0d12 100%);
+  .btn-light {
+    @apply bg-paper text-ink;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 40px 120px -50px rgba(0, 0, 0, 0.95),
-      0 0 90px -50px rgba(54, 200, 174, 0.4);
-    min-height: 460px;
+      inset 0 -1px 0 rgba(17, 24, 27, 0.12),
+      0 10px 24px -14px rgba(0, 0, 0, 0.8);
+  }
+  .btn-light:hover:not(:disabled) {
+    @apply bg-white;
   }
 
-  .hero-scene::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(242, 245, 247, 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(242, 245, 247, 0.035) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: linear-gradient(to bottom, black, transparent 82%);
-    -webkit-mask-image: linear-gradient(to bottom, black, transparent 82%);
-    pointer-events: none;
+  .btn-outline-night {
+    @apply border border-night-line text-night-text;
+  }
+  .btn-outline-night:hover:not(:disabled) {
+    @apply border-night-muted bg-night-3;
+  }
+
+  .icon-btn {
+    @apply inline-grid h-10 w-10 place-items-center rounded-full border border-line bg-paper text-ink-2 transition;
+  }
+  .icon-btn:hover {
+    @apply border-ink-3 text-ink;
+  }
+
+  .link {
+    @apply font-medium text-ink underline decoration-line decoration-1 underline-offset-[5px] transition-colors;
+  }
+  .link:hover {
+    @apply decoration-ink;
+  }
+
+  /* ---------- chips & tags ---------- */
+  .tag {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-paper px-2 py-0.5 font-mono text-2xs text-ink-2;
+  }
+
+  .tag-synthetic {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-dashed border-ink-3 px-2 py-0.5 font-mono text-2xs text-ink-2;
+  }
+
+  /* ---------- form controls ---------- */
+  .field {
+    @apply h-10 w-full rounded-lg border border-line bg-paper px-3 text-sm text-ink outline-none transition;
+  }
+  .field:hover {
+    @apply border-ink-3;
+  }
+  .field:focus-visible {
+    @apply border-ink;
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+
+  /* ---------- skeleton ---------- */
+  .skeleton {
+    @apply rounded-lg bg-plaster-2;
+    animation: pulse-plate 1.6s ease-in-out infinite;
+  }
+
+  /* ---------- map ---------- */
+  .map-shell {
+    @apply relative isolate overflow-hidden bg-[#dfe3e1];
+  }
+  .map-shell .leaflet-container {
+    background: #dfe3e1;
+    font-family: Archivo, system-ui, sans-serif;
     z-index: 0;
   }
-
-  .hero-scene::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, transparent 58%, rgba(8, 10, 13, 0.72) 100%);
-    pointer-events: none;
-    z-index: 1;
+  .map-shell .map-tiles {
+    filter: grayscale(1) contrast(0.86) brightness(1.06);
+    opacity: 0.85;
   }
-
-  .hero-floor {
-    position: absolute;
-    left: -25%;
-    right: -25%;
-    bottom: -8%;
-    height: 52%;
-    transform: perspective(600px) rotateX(64deg);
-    transform-origin: bottom center;
-    background-image:
-      linear-gradient(rgba(54, 200, 174, 0.12) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(54, 200, 174, 0.12) 1px, transparent 1px);
-    background-size: 34px 34px;
-    mask-image: radial-gradient(ellipse at center, black 10%, transparent 68%);
-    -webkit-mask-image: radial-gradient(ellipse at center, black 10%, transparent 68%);
-    opacity: 0.7;
+  .map-shell .leaflet-control-attribution {
+    background: rgba(246, 247, 246, 0.88) !important;
+    color: #56636a !important;
+    font-size: 10px;
+    border-top-left-radius: 6px;
   }
-
-  .hero-chip {
-    position: absolute;
-    z-index: 6;
-    border: 1px solid rgba(242, 245, 247, 0.12);
+  .map-shell .leaflet-control-attribution a {
+    color: #11181b !important;
+  }
+  .map-shell .leaflet-tooltip {
+    border: 1px solid #c9d0ce;
     border-radius: 10px;
-    background: rgba(10, 13, 18, 0.78);
-    padding: 8px 10px;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 14px 40px -18px rgba(0, 0, 0, 0.9);
-    animation: float 8s ease-in-out infinite;
+    background: #f6f7f6;
+    color: #11181b;
+    box-shadow: 0 14px 30px -18px rgba(17, 24, 27, 0.6);
+    font-family: Archivo, system-ui, sans-serif;
+    padding: 10px 12px;
+  }
+  .map-shell .leaflet-tooltip-top::before {
+    border-top-color: #c9d0ce;
+  }
+  .zone-path {
+    cursor: pointer;
+    transition:
+      fill-opacity 220ms ease,
+      stroke-width 220ms ease;
+  }
+  .zone-label {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    font-family: 'IBM Plex Mono', monospace !important;
+    font-size: 11px !important;
+    font-weight: 500;
+    color: #11181b !important;
+    text-shadow:
+      0 0 3px #f6f7f6,
+      0 0 3px #f6f7f6;
+  }
+  .zone-label::before {
+    display: none;
+  }
+  /* Polygons are mouse targets; the ranking list is the keyboard path. */
+  .map-shell path.leaflet-interactive:focus {
+    outline: none;
+  }
+  .zone-score {
+    background: none;
+    border: 0;
+  }
+  .zone-score span {
+    display: grid;
+    height: 26px;
+    place-items: center;
+    border-radius: 999px;
+    background: #f6f7f6;
+    color: #11181b;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(17, 24, 27, 0.2);
+  }
+  .zone-score span.is-selected {
+    background: #11181b;
+    color: #f6f7f6;
   }
 
-  .hero-scanline {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(54, 200, 174, 0.8), transparent);
-    box-shadow: 0 0 16px 2px rgba(54, 200, 174, 0.35);
-    animation: scanline 7s linear infinite;
-    z-index: 5;
-  }
-
-  .thermal-bar {
-    background: linear-gradient(90deg, #36c8ae 0%, #e8c547 38%, #ff9f45 68%, #ff693d 86%, #e5462b 100%);
-  }
-
-  .ranking-scroll {
+  .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: rgba(167, 176, 188, 0.25) transparent;
+    scrollbar-color: #b9c1bf transparent;
   }
 
   .text-balance {
     text-wrap: balance;
   }
-}
-
-@layer utilities {
-  .mask-fade-b {
-    mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
-  }
-
-  .border-gradient {
-    border: 1px solid transparent;
-    background:
-      linear-gradient(#0e1116, #0e1116) padding-box,
-      linear-gradient(120deg, rgba(54, 200, 174, 0.35), rgba(242, 245, 247, 0.07), rgba(255, 105, 61, 0.3)) border-box;
-  }
-
-  .hairline-top {
-    box-shadow: inset 0 1px 0 rgba(242, 245, 247, 0.06);
+  .text-pretty {
+    text-wrap: pretty;
   }
 }
 
-@keyframes scanline {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  8% {
-    opacity: 0.9;
-  }
-  65% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: translateY(460px);
-    opacity: 0;
-  }
-}
-
-@keyframes zone-dash {
-  to {
-    stroke-dashoffset: -200;
-  }
-}
-
-@keyframes marker-pulse {
+@keyframes pulse-plate {
   0%,
   100% {
-    opacity: 0.15;
-    transform: scale(0.9);
-    transform-origin: center;
+    opacity: 1;
   }
   50% {
-    opacity: 0.5;
-    transform: scale(1.12);
-    transform-origin: center;
+    opacity: 0.55;
   }
 }
 
-/* Lenis: only active on the landing route. */
+/* Lenis (landing route only). */
 html.lenis,
 html.lenis body {
   height: auto;
@@ -558,27 +407,22 @@ html.lenis body {
   overflow: hidden;
 }
 
-@media (max-width: 768px) {
-  .hero-scene {
-    min-height: 380px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   *,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
+}
 
-  .hero-scanline,
-  .scan-overlay::after {
-    display: none;
+/* Printed or exported pages show every revealed block, whether or not it scrolled into view. */
+@media print {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
   }
 }

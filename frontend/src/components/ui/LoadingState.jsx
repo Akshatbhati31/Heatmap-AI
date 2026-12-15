@@ -1,78 +1,48 @@
-import { BrainCircuit, Loader2, Radar, Satellite } from 'lucide-react'
-import GlassCard from './GlassCard'
+import { motion, useReducedMotion } from 'framer-motion'
 
 const STEPS = [
-  { icon: Satellite, label: 'Fetching demo geospatial measurements' },
-  { icon: Radar, label: 'Scoring heat priority and drivers' },
-  { icon: BrainCircuit, label: 'Ranking cooling interventions' },
+  'The geospatial service builds the synthetic demo grid',
+  'The analysis service scores each zone with the published weights',
+  'Drivers, ranked actions and explanations are attached',
 ]
 
-export default function LoadingState() {
+/** Full-page loading state. Describes the pipeline; it does not fake progress. */
+export default function LoadingState({ title = 'Running the demo analysis' }) {
+  const reduceMotion = useReducedMotion()
   return (
-    <div className="page-shell" role="status" aria-live="polite">
-      <div className="eyebrow">Analysis in progress</div>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold sm:text-4xl">
-            Scanning the demo grid
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
-            The console is calling the ML &amp; AI service, which is retrieving
-            synthetic geospatial measurements from port 8001.
-          </p>
-        </div>
-        <span className="chip w-fit">
-          <Loader2 size={12} className="animate-spin" />
-          Processing
-        </span>
-      </div>
-
-      <div className="mt-8 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
-        <GlassCard className="relative min-h-[500px] overflow-hidden">
-          <div className="absolute inset-0 grid place-items-center">
-            <div className="relative grid h-64 w-64 place-items-center">
-              <div className="absolute inset-0 rounded-full border border-frost-300/10" />
-              <div className="absolute inset-8 rounded-full border border-frost-300/10" />
-              <div className="absolute inset-16 rounded-full border border-thermal-400/15" />
-              <div className="absolute inset-0 animate-[spin_6s_linear_infinite] rounded-full border border-transparent border-t-frost-300/50" />
-              <div className="absolute inset-10 rounded-full bg-frost-400/5 blur-2xl" />
-              <Radar size={38} className="text-frost-300/80" strokeWidth={1.2} />
-            </div>
-          </div>
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink-950 to-transparent" />
-        </GlassCard>
-
-        <div className="space-y-4">
-          {STEPS.map((step, index) => {
-            const Icon = step.icon
-            return (
-              <GlassCard key={step.label} className="flex items-center gap-4 p-5">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-frost-300">
-                  <Icon size={17} strokeWidth={1.6} />
-                </span>
-                <div>
-                  <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-600">
-                    Step 0{index + 1}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-300">{step.label}</p>
-                </div>
-                <span className="ml-auto h-1.5 w-1.5 animate-pulse rounded-full bg-frost-400" />
-              </GlassCard>
-            )
-          })}
-          <GlassCard className="p-5">
-            <p className="data-label">Pipeline</p>
-            <p className="mt-2 font-mono text-[11px] leading-relaxed text-slate-500">
-              ML API :8000 → Geospatial API :8001 → ML scoring → frontend
-            </p>
-          </GlassCard>
-        </div>
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <div key={index} className="skeleton h-32 rounded-2xl" />
-        ))}
+    <div className="page-shell grid min-h-[100svh] place-items-center pt-6">
+      <div role="status" aria-live="polite" className="w-full max-w-md text-center">
+        <svg viewBox="0 0 120 120" className="mx-auto h-24 w-24" aria-hidden="true">
+          {[52, 38, 24].map((r, i) => (
+            <motion.circle
+              key={r}
+              cx="60"
+              cy="60"
+              r={r}
+              fill="none"
+              stroke="#11181B"
+              strokeWidth="1.5"
+              initial={{ opacity: 0.15 }}
+              animate={reduceMotion ? { opacity: 0.5 } : { opacity: [0.15, 0.9, 0.15] }}
+              transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.3, ease: 'easeInOut' }}
+            />
+          ))}
+          <circle cx="60" cy="60" r="8" fill="#C8401F" />
+        </svg>
+        <h1 className="mt-6 text-2xl font-semibold" style={{ fontStretch: '110%' }}>
+          {title}
+        </h1>
+        <p className="mt-2 text-sm text-ink-3">
+          The first request can take up to a minute while the services wake.
+        </p>
+        <ol className="mx-auto mt-6 max-w-sm space-y-2 text-left">
+          {STEPS.map((step, index) => (
+            <li key={step} className="flex gap-3 text-sm text-ink-2">
+              <span className="num mt-px text-xs text-ink-3">{String(index + 1).padStart(2, '0')}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   )

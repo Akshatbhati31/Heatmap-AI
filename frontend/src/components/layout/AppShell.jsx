@@ -1,49 +1,88 @@
-import { useEffect, useState } from 'react'
-import {
-  AnimatePresence,
-  motion,
-  useMotionValueEvent,
-  useReducedMotion,
-  useScroll,
-} from 'framer-motion'
-import { ArrowUpRight, Menu, X } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import Brand from '../common/Brand'
-import AmbientBackground from '../common/AmbientBackground'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
+import { ArrowRight, Menu, X } from 'lucide-react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import Brand, { BrandMark } from '../common/Brand'
+import LiquidGlass from '../ui/LiquidGlass'
+import GlassButton from '../ui/GlassButton'
 import { cn } from '../../utils/cn'
+
+function RouteFallback() {
+  return (
+    <div className="page-shell min-h-[100svh]" role="status" aria-label="Loading page">
+      <div className="skeleton h-10 w-64" />
+      <div className="skeleton mt-4 h-5 w-96 max-w-full" />
+      <div className="skeleton mt-10 h-[420px] w-full rounded-[14px]" />
+    </div>
+  )
+}
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
-  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/dashboard', label: 'Dashboard', match: ['/analysis/'] },
   { to: '/planner', label: 'Cooling planner' },
   { to: '/methodology', label: 'Methodology' },
 ]
 
-function navClass({ isActive }) {
-  return cn(
-    'relative rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors',
-    isActive ? 'text-white' : 'text-slate-400 hover:text-slate-100',
+function isNavActive(item, pathname) {
+  if (item.end) return pathname === item.to
+  return (
+    pathname === item.to ||
+    pathname.startsWith(`${item.to}/`) ||
+    (item.match ?? []).some((prefix) => pathname.startsWith(prefix))
   )
+}
+
+/** Header call to action: points to the next useful page rather than the current one. */
+function headerCta(pathname) {
+  if (pathname.startsWith('/dashboard') || pathname.startsWith('/analysis/')) {
+    return { to: '/planner', label: 'Cooling planner' }
+  }
+  return { to: '/dashboard', label: 'Open dashboard' }
+}
+
+/** Reads the tone of the section under the floating nav ([data-tone="night"]). */
+function useToneUnderNav(pathname) {
+  const [tone, setTone] = useState('light')
+  useEffect(() => {
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const probe = document.elementFromPoint(window.innerWidth / 2, 36)
+      const night = probe?.closest?.('[data-tone="night"]')
+      setTone(night ? 'night' : 'light')
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read)
+    }
+    read()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [pathname])
+  return tone
 }
 
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [hidden, setHidden] = useState(false)
-  const [shrunk, setShrunk] = useState(false)
   const location = useLocation()
   const reduceMotion = useReducedMotion()
   const { scrollY } = useScroll()
+  const tone = useToneUnderNav(location.pathname)
+  const cta = headerCta(location.pathname)
+  const night = tone === 'night' && !mobileOpen
+  const menuButtonRef = useRef(null)
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     const previous = scrollY.getPrevious() ?? latest
-    const delta = latest - previous
-    setShrunk(latest > 120)
-    if (reduceMotion || latest < 48) {
-      setHidden(false)
-      return
-    }
-    if (delta > 0) setHidden(true)
-    else if (delta < 0) setHidden(false)
+    if (reduceMotion || latest < 80) return setHidden(false)
+    if (latest - previous > 4) setHidden(true)
+    else if (previous - latest > 4) setHidden(false)
   })
 
   useEffect(() => {
@@ -51,171 +90,204 @@ export default function AppShell() {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [location.pathname])
 
+  useEffect(() => {
+    if (!mobileOpen) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false)
+        menuButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mobileOpen])
+
   const concealed = hidden && !mobileOpen
 
   return (
-    <div className="app-shell">
-      <a href="#main" className="skip-link">
+    <div className="relative min-h-screen overflow-x-clip">
+      <a
+        href="#main"
+        className="fixed left-3 top-3 z-[2000] -translate-y-[160%] rounded-full bg-ink px-4 py-2.5 text-sm text-paper transition focus-visible:translate-y-0"
+      >
         Skip to content
       </a>
 
-      <AmbientBackground />
-
       <motion.header
         initial={false}
-        animate={{ y: concealed ? -96 : 0, opacity: concealed ? 0 : 1 }}
-        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 34 }}
-        style={concealed ? { pointerEvents: 'none' } : undefined}
-        className="fixed inset-x-0 top-4 z-[900] mx-auto flex w-[min(1240px,calc(100%-1.25rem))] flex-col items-center sm:top-5"
+        animate={{ y: concealed ? -110 : 0 }}
+        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 36 }}
+        className={cn(
+          'fixed inset-x-0 top-3 z-[900] mx-auto w-[min(1180px,calc(100%-1.5rem))] sm:top-4',
+          night && 'on-night',
+        )}
       >
-        <div
-          className={cn(
-            'glass-float flex w-full items-center justify-between gap-3 rounded-full transition-[padding] duration-300',
-            shrunk ? 'px-2.5 py-1.5' : 'px-3 py-2 sm:px-4',
-          )}
+        <LiquidGlass
+          tone={night ? 'night' : 'light'}
+          radius={28}
+          refraction={14}
+          bezel={18}
+          className="flex h-14 items-center justify-between gap-3 pl-4 pr-2"
         >
-          <Brand compact />
+          <Brand tone={night ? 'night' : 'ink'} />
 
-          <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
-            {NAV_ITEMS.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.end} className={navClass}>
-                {({ isActive }) => (
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
+            {NAV_ITEMS.map((item) => {
+              const isActive = isNavActive(item, location.pathname)
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'relative rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors',
+                    night
+                      ? isActive
+                        ? 'text-night-text'
+                        : 'text-night-muted hover:text-night-text'
+                      : isActive
+                        ? 'text-ink'
+                        : 'text-ink-3 hover:text-ink',
+                  )}
+                >
                   <>
                     {isActive && (
                       <motion.span
-                        layoutId="nav-active-pill"
+                        layoutId="nav-active"
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-full border border-white/[0.07] bg-white/[0.06]"
-                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        className={cn(
+                          'absolute inset-x-3 -bottom-[3px] h-[2px] rounded-full',
+                          night ? 'bg-night-text' : 'bg-ink',
+                        )}
+                        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }}
                       />
                     )}
-                    <span className="relative z-10">{item.label}</span>
+                    <span className="relative">{item.label}</span>
                   </>
-                )}
-              </NavLink>
-            ))}
+                </Link>
+              )
+            })}
           </nav>
 
-          <div className="hidden items-center gap-2 lg:flex">
-            <span className="mr-1 inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
-              <span className="h-1.5 w-1.5 rounded-full bg-frost-500" aria-hidden="true" />
-              Demo grid
-            </span>
-            <Link
-              to="/dashboard"
-              className="btn-primary !px-4 !py-2 text-xs shadow-none"
+          <div className="flex items-center gap-2">
+            <GlassButton
+              as={Link}
+              to={cta.to}
+              tone={night ? 'light' : 'ink'}
+              size="sm"
+              icon={ArrowRight}
+              className="hidden sm:inline-flex"
             >
-              Open dashboard
-              <ArrowUpRight size={14} />
-            </Link>
+              {cta.label}
+            </GlassButton>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className={cn(
+                'grid h-11 w-11 place-items-center rounded-full lg:hidden',
+                night ? 'text-night-text' : 'text-ink',
+              )}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation"
+              aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
+              onClick={() => setMobileOpen((value) => !value)}
+            >
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
-
-          <button
-            type="button"
-            className="icon-button lg:hidden"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-navigation"
-            aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
-            onClick={() => setMobileOpen((value) => !value)}
-          >
-            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
-        </div>
+        </LiquidGlass>
 
         <AnimatePresence>
           {mobileOpen && (
             <motion.div
               id="mobile-navigation"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full overflow-hidden lg:hidden"
+              initial={reduceMotion ? false : { opacity: 0, y: -8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-2 origin-top lg:hidden"
             >
-              <nav
-                aria-label="Mobile"
-                className="glass-float mt-2 flex flex-col gap-0.5 rounded-2xl p-2"
-              >
-                {NAV_ITEMS.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      cn(
-                        'rounded-xl px-4 py-3 text-sm transition',
-                        isActive
-                          ? 'bg-white/[0.06] text-white'
-                          : 'text-slate-400 hover:bg-white/[0.04] hover:text-white',
-                      )
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ))}
-                <Link to="/dashboard" className="btn-primary mt-1.5">
-                  Open dashboard
-                  <ArrowUpRight size={15} />
-                </Link>
-              </nav>
+              <LiquidGlass radius={22} refraction={10} className="p-2">
+                <nav aria-label="Mobile" className="flex flex-col">
+                  {NAV_ITEMS.map((item) => {
+                    const isActive = isNavActive(item, location.pathname)
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'flex min-h-[52px] items-center justify-between rounded-2xl px-4 text-[17px] font-medium transition',
+                          isActive ? 'bg-ink text-paper' : 'text-ink hover:bg-plaster-2',
+                        )}
+                      >
+                        {item.label}
+                        <ArrowRight size={16} className="opacity-50" />
+                      </Link>
+                    )
+                  })}
+                </nav>
+              </LiquidGlass>
             </motion.div>
           )}
         </AnimatePresence>
       </motion.header>
 
-      <main id="main" className="relative z-10 min-h-[calc(100vh-72px)] pt-[88px]">
-        <Outlet />
+      <main id="main" className="relative">
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
       </main>
 
-      <footer className="relative z-10 border-t border-white/[0.06]">
-        <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-            <div className="max-w-sm">
-              <Brand compact />
-              <p className="mt-3 text-sm leading-relaxed text-slate-500">
-                Urban heat screening and cooling action planning across three
-                independent services. Understand the heat. Engineer the cool.
-              </p>
+      <footer className="border-t border-line bg-plaster-2">
+        <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr] lg:px-10">
+          <div className="max-w-sm">
+            <div className="flex items-center gap-2.5">
+              <BrandMark className="h-7 w-7" />
+              <span className="font-display text-[15px] font-semibold text-ink" style={{ fontStretch: '112%' }}>
+                Heatmap<span className="text-[#A8341A]"> AI</span>
+              </span>
             </div>
-
-            <div className="flex flex-wrap gap-x-12 gap-y-6">
-              <div>
-                <p className="data-label">Navigate</p>
-                <ul className="mt-3 space-y-2 text-[13px]">
-                  {NAV_ITEMS.map((item) => (
-                    <li key={item.to}>
-                      <Link
-                        to={item.to}
-                        className="text-slate-500 transition-colors hover:text-frost-300"
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <p className="data-label">Services</p>
-                <ul className="mt-3 space-y-2 font-mono text-[11px] text-slate-500">
-                  <li>console :5173</li>
-                  <li>ml-ai :8000</li>
-                  <li>geospatial :8001</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 flex flex-col gap-2 border-t border-white/[0.05] pt-5">
-            <p className="text-[11px] leading-relaxed text-slate-600">
-              Demo dataset is synthetic and illustrative, not satellite-observed.
-              Land-surface temperature is not air temperature. Results are not
-              decision-grade. Gemini is optional; deterministic fallbacks are always
-              available.
-            </p>
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-700">
-              HEATMAP AI · {new Date().getFullYear()} · Urban climate intelligence
+            <p className="mt-4 text-sm leading-relaxed text-ink-3">
+              Screens city zones for surface heat, sparse vegetation and dense built-up cover, explains each score and
+              ranks candidate cooling actions.
             </p>
           </div>
+          <div>
+            <p className="text-sm font-semibold text-ink">Product</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {NAV_ITEMS.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className="text-ink-3 transition-colors hover:text-ink">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {import.meta.env.DEV && (
+            <div>
+              <p className="text-sm font-semibold text-ink">Local services</p>
+              <ul className="mt-3 space-y-2 text-sm text-ink-3">
+                <li>
+                  Web console <span className="num text-xs">:5173</span>
+                </li>
+                <li>
+                  Analysis API <span className="num text-xs">:8000</span>
+                </li>
+                <li>
+                  Geospatial API <span className="num text-xs">:8001</span>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
+        <div className="border-t border-line">
+          <p className="mx-auto max-w-[1440px] px-4 py-5 text-xs leading-relaxed text-ink-3 sm:px-6 lg:px-10">
+            The demo dataset is synthetic and illustrative, not satellite-observed. Land-surface temperature is not air
+            temperature. Scores come from a transparent rule-based heuristic, not a trained model. Results are not
+            decision-grade.
+          </p>
         </div>
       </footer>
     </div>

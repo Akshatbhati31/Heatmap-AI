@@ -27,7 +27,9 @@ export function toApiErrorMessage(error) {
     if (error?.code === 'ECONNABORTED') {
       return 'The analysis request timed out. The upstream services may be starting up.'
     }
-    return `Cannot reach the ML & AI API at ${API_BASE_URL}. Start it on port 8000, then retry.`
+    return import.meta.env.DEV
+      ? `Cannot reach the analysis API at ${API_BASE_URL}. Start the scoring service on port 8000, then retry.`
+      : 'Cannot reach the analysis service. Retry in a moment.'
   }
 
   const status = error.response.status
@@ -44,7 +46,9 @@ export function toApiErrorMessage(error) {
   }
 
   if (status === 502 || status === 504) {
-    return `The geospatial service is unavailable through the ML & AI API (HTTP ${status}). Check port 8001.`
+    return import.meta.env.DEV
+      ? `The geospatial service is unavailable through the analysis API (HTTP ${status}). Check port 8001.`
+      : `The zone data service is unavailable (HTTP ${status}). Retry in a moment.`
   }
 
   return `Analysis failed with HTTP ${status}. Check the backend logs.`

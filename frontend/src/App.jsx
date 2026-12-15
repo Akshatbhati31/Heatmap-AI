@@ -1,12 +1,15 @@
+import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import AppShell from './components/layout/AppShell'
 import { AnalysisProvider } from './hooks/useAnalysis'
-import DashboardPage from './pages/DashboardPage'
 import LandingPage from './pages/LandingPage'
-import MethodologyPage from './pages/MethodologyPage'
-import NeighborhoodPage from './pages/NeighborhoodPage'
-import NotFoundPage from './pages/NotFoundPage'
-import PlannerPage from './pages/PlannerPage'
+
+// The landing page ships in the entry chunk; app routes load on demand.
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const NeighborhoodPage = lazy(() => import('./pages/NeighborhoodPage'))
+const PlannerPage = lazy(() => import('./pages/PlannerPage'))
+const MethodologyPage = lazy(() => import('./pages/MethodologyPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 export default function App() {
   return (

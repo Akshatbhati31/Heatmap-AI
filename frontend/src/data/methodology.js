@@ -37,10 +37,10 @@ export const SCORING_WEIGHTS = [
 ]
 
 export const PRIORITY_LEVELS = [
-  { level: 'critical', min: 75, className: 'text-rose-300' },
-  { level: 'high', min: 60, className: 'text-orange-300' },
-  { level: 'moderate', min: 40, className: 'text-amber-200' },
-  { level: 'low', min: 0, className: 'text-emerald-300' },
+  { level: 'critical', min: 75, max: 100 },
+  { level: 'high', min: 60, max: 74 },
+  { level: 'moderate', min: 40, max: 59 },
+  { level: 'low', min: 0, max: 39 },
 ]
 
 export const METRIC_DEFINITIONS = [
@@ -62,7 +62,7 @@ export const METRIC_DEFINITIONS = [
     description:
       '(NIR − Red) / (NIR + Red). A normalized remote-sensing index associated with green vegetation presence and condition.',
     interpretation:
-      'Higher values generally indicate more vegetation. The demo treats values below 0.20–0.30 as limited vegetation signal.',
+      'Higher values generally indicate more vegetation. The demo flags NDVI below 0.30 as a vegetation driver and rates values below 0.20 as high severity.',
   },
   {
     key: 'ndbi',
@@ -151,16 +151,37 @@ export const PIPELINE_STEPS = [
   },
   {
     number: '02',
-    title: 'ML & AI',
+    title: 'Analysis API',
     port: '8000',
     description:
       'Scores heat priority, identifies drivers, ranks interventions and optionally adds grounded Gemini explanations.',
   },
   {
     number: '03',
-    title: 'Command console',
+    title: 'Web console',
     port: '5173',
     description:
-      'Visualises hotspots, zone evidence and a cooling action planner. The browser only calls the ML & AI API.',
+      'Visualises hotspots, zone evidence and a cooling action planner. The browser only calls the analysis API.',
   },
 ]
+
+// Trigger rules published by the analysis service (scoring v1.0.0).
+export const INTERVENTION_TRIGGERS = [
+  { id: 'tree_plantation', trigger: 'NDVI < 0.30 or vegetation cover < 35%' },
+  { id: 'urban_parks', trigger: 'Vegetation < 35% and built-up < 85%' },
+  { id: 'green_roofs', trigger: 'Built-up ≥ 45% and NDBI ≥ 0.10' },
+  { id: 'cool_roofs', trigger: 'Built-up ≥ 45% and LST ≥ 35°C' },
+  { id: 'reflective_roads', trigger: 'Built-up ≥ 50% and LST ≥ 36°C' },
+  { id: 'shaded_corridors', trigger: 'Built-up ≥ 55% and LST ≥ 36°C' },
+  { id: 'permeable_surfaces', trigger: 'Built-up ≥ 50%' },
+  { id: 'preserve_canopy', trigger: 'Vegetation cover ≥ 40%' },
+]
+
+// Normalisation ranges from API_CONTRACT.md §5, used for scale bars.
+export const METRIC_RANGES = {
+  land_surface_temp_c: { min: 28, max: 45, direction: 'higher_is_hotter' },
+  ndvi: { min: 0, max: 0.6, direction: 'lower_is_hotter' },
+  ndbi: { min: -0.2, max: 0.6, direction: 'higher_is_hotter' },
+  vegetation_pct: { min: 0, max: 100, direction: 'lower_is_hotter' },
+  built_up_pct: { min: 0, max: 100, direction: 'higher_is_hotter' },
+}

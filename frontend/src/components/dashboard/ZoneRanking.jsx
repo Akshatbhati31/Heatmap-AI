@@ -1,168 +1,107 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, Filter } from 'lucide-react'
-import PriorityBadge from '../ui/PriorityBadge'
 import { cn } from '../../utils/cn'
-import { formatPercent, formatTemp, shortZoneName } from '../../utils/format'
+import { formatTemp, shortZoneName } from '../../utils/format'
 import { getPriorityMeta } from '../../utils/priority'
 
-const FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'critical', label: 'Critical' },
-  { key: 'high', label: 'High' },
-  { key: 'moderate', label: 'Moderate' },
-]
+const FILTERS = ['all', 'critical', 'high', 'moderate', 'low']
 
-export default function ZoneRanking({ zones, selectedId, onSelect }) {
+/** Zones sorted by score. Each row selects the zone on the map and inspector. */
+export default function ZoneRanking({ zones, selectedId, onSelect, className }) {
   const [filter, setFilter] = useState('all')
 
-  const counts = useMemo(() => {
-    return zones.reduce(
-      (acc, zone) => {
-        acc[zone.priority_level] = (acc[zone.priority_level] ?? 0) + 1
-        return acc
-      },
-      { critical: 0, high: 0, moderate: 0, low: 0 },
-    )
-  }, [zones])
+  const counts = useMemo(
+    () =>
+      zones.reduce(
+        (acc, zone) => ({ ...acc, [zone.priority_level]: (acc[zone.priority_level] ?? 0) + 1 }),
+        { critical: 0, high: 0, moderate: 0, low: 0 },
+      ),
+    [zones],
+  )
 
-  const filtered = useMemo(() => {
-    const sorted = [...zones].sort((a, b) => b.priority_score - a.priority_score)
-    return filter === 'all' ? sorted : sorted.filter((zone) => zone.priority_level === filter)
-  }, [zones, filter])
+  const sorted = useMemo(() => [...zones].sort((a, b) => b.priority_score - a.priority_score), [zones])
+  const rows = filter === 'all' ? sorted : sorted.filter((zone) => zone.priority_level === filter)
+
+  const items = FILTERS.filter((key) => key === 'all' || counts[key] > 0).map((key) => ({
+    value: key,
+    label: key === 'all' ? 'All' : getPriorityMeta(key).label,
+    count: key === 'all' ? zones.length : counts[key],
+  }))
 
   return (
-    <div className="flex h-full min-h-[520px] flex-col">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Filter size={13} className="text-frost-300" />
-            <h3 className="text-sm font-semibold">Zone priority ranking</h3>
-          </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Click a zone to inspect its evidence.
-          </p>
+    <section aria-labelledby="ranking-title" className={cn('plate flex min-h-0 flex-col', className)}>
+      <header className="border-b border-line-soft px-4 pb-3 pt-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="ranking-title" className="text-base font-semibold">Zones by priority</h2>
+          <span className="text-xs text-ink-3">Highest first</span>
         </div>
-        <span className="chip shrink-0">{zones.length} zones</span>
-      </div>
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter zones by priority">
+          {items.map((item) => {
+            const active = item.value === filter
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setFilter(item.value)}
+                aria-pressed={active}
+                className={cn(
+                  'inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors',
+                  active ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink-2 hover:border-ink-3 hover:text-ink',
+                )}
+              >
+                {item.value !== 'all' && (
+                  <span className="h-2 w-2 rounded-[2px]" style={{ background: getPriorityMeta(item.value).mapColor }} aria-hidden="true" />
+                )}
+                {item.label}
+                <span className={cn('num', active ? 'text-paper/70' : 'text-ink-3')}>{item.count}</span>
+              </button>
+            )
+          })}
+        </div>
+      </header>
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {FILTERS.map((item) => {
-          const active = filter === item.key
-          const count = item.key === 'all' ? zones.length : counts[item.key] ?? 0
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setFilter(item.key)}
-              aria-pressed={active}
-              className={cn(
-                'rounded-md border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.08em] transition',
-                active
-                  ? 'border-frost-300/30 bg-frost-400/[0.08] text-frost-200'
-                  : 'border-white/[0.06] bg-white/[0.02] text-slate-500 hover:border-white/[0.12] hover:text-slate-300',
-              )}
-            >
-              {item.label}
-              <span className={cn('ml-1.5', active ? 'text-frost-300/70' : 'text-slate-700')}>
-                {count}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="ranking-scroll mt-4 flex-1 space-y-1.5 overflow-y-auto pr-1">
-        {filtered.map((zone, index) => {
+      <ol className="scroll-thin min-h-0 flex-1 overflow-y-auto p-1.5" data-lenis-prevent>
+        {rows.map((zone) => {
           const meta = getPriorityMeta(zone.priority_level)
           const selected = zone.id === selectedId
+          const rank = sorted.indexOf(zone) + 1
           return (
-            <button
-              key={zone.id}
-              type="button"
-              onClick={() => onSelect(zone.id)}
-              aria-pressed={selected}
-              className={cn(
-                'group w-full rounded-xl border px-3 py-3 text-left transition duration-300',
-                selected
-                  ? 'border-frost-300/25 bg-frost-400/[0.055]'
-                  : 'border-transparent hover:border-white/[0.08] hover:bg-white/[0.025]',
-              )}
-            >
-              <div className="flex items-start gap-3">
-                <span
-                  className={cn(
-                    'mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border font-mono text-[9px]',
-                    selected
-                      ? 'border-frost-300/25 bg-frost-400/10 text-frost-200'
-                      : 'border-white/[0.07] bg-white/[0.025] text-slate-600',
-                  )}
-                >
-                  {String(index + 1).padStart(2, '0')}
+            <li key={zone.id}>
+              <button
+                type="button"
+                onClick={() => onSelect(zone.id)}
+                aria-pressed={selected}
+                className={cn(
+                  'grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-[10px] px-2.5 py-2.5 text-left transition-colors',
+                  selected ? 'bg-ink text-paper' : 'hover:bg-plaster-2',
+                )}
+              >
+                <span className={cn('num text-xs', selected ? 'text-paper/70' : 'text-ink-3')}>
+                  {String(rank).padStart(2, '0')}
                 </span>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="truncate text-[13px] font-medium text-slate-200">
-                      {shortZoneName(zone.name)}
-                    </p>
-                    <span className="shrink-0 font-mono text-[10px] text-thermal-300">
-                      {formatTemp(zone.metrics.land_surface_temp_c)}
-                    </span>
-                  </div>
-
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <PriorityBadge level={zone.priority_level} />
-                    <span className="font-mono text-[9px] text-slate-600">
-                      veg {formatPercent(zone.metrics.vegetation_pct)}
-                    </span>
-                    <span className="font-mono text-[9px] text-slate-700">·</span>
-                    <span className="font-mono text-[9px] text-slate-600">
-                      built {formatPercent(zone.metrics.built_up_pct)}
-                    </span>
-                  </div>
-
-                  <div className="mt-2.5 flex items-center gap-2">
-                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${zone.priority_score}%`,
-                          backgroundColor: meta.mapColor,
-                          opacity: 0.8,
-                        }}
-                      />
-                    </div>
-                    <span className="w-10 text-right font-mono text-[9px] text-slate-500">
-                      {zone.priority_score}/100
-                    </span>
-                  </div>
-                </div>
-
-                <ChevronRight
-                  size={14}
-                  className={cn(
-                    'mt-1 shrink-0 transition',
-                    selected
-                      ? 'text-frost-300'
-                      : 'text-slate-700 group-hover:translate-x-0.5 group-hover:text-slate-400',
-                  )}
-                />
-              </div>
-            </button>
+                <span className="min-w-0">
+                  <span className={cn('block truncate text-sm font-medium', selected ? 'text-paper' : 'text-ink')}>
+                    {shortZoneName(zone.name)}
+                  </span>
+                  <span className={cn('mt-0.5 flex items-center gap-2 text-xs', selected ? 'text-paper/75' : 'text-ink-3')}>
+                    <span className="h-2 w-2 rounded-[2px]" style={{ background: meta.mapColor }} aria-hidden="true" />
+                    {meta.label}
+                    <span aria-hidden="true">·</span>
+                    <span className="num">{formatTemp(zone.metrics.land_surface_temp_c)}</span>
+                  </span>
+                </span>
+                <span className="flex flex-col items-end gap-1">
+                  <span className={cn('num text-lg font-medium leading-none', selected ? 'text-paper' : 'text-ink')}>
+                    {zone.priority_score}
+                  </span>
+                  <span className={cn('h-1 w-12 overflow-hidden rounded-full', selected ? 'bg-paper/20' : 'bg-plaster-3')} aria-hidden="true">
+                    <span className="block h-full" style={{ width: `${zone.priority_score}%`, background: meta.mapColor }} />
+                  </span>
+                </span>
+              </button>
+            </li>
           )
         })}
-
-        {filtered.length === 0 && (
-          <div className="rounded-xl border border-dashed border-white/[0.08] px-4 py-8 text-center text-xs text-slate-500">
-            No zones match this priority filter.
-          </div>
-        )}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between border-t border-white/[0.05] pt-3 font-mono text-[8px] uppercase tracking-[0.12em] text-slate-700">
-        <span>Sorted by priority score</span>
-        <span>Demo grid</span>
-      </div>
-    </div>
+      </ol>
+    </section>
   )
 }
