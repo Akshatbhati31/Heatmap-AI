@@ -7,9 +7,15 @@ import logging
 from fastapi import APIRouter, HTTPException, status
 
 from app.core.config import get_settings
-from app.schemas.geospatial import GeospatialAnalyzeRequest
+from app.schemas.geospatial import GeospatialAnalyzeRequest, GeospatialFeatureCollection
+from app.services.geocoding import GeocodingError, GeocodingUnavailableError
 from app.services.geojson import build_feature_collection
-from app.services.satellite import DemoDataProvider, LiveDataProvider, SatelliteProviderUnavailable
+from app.services.satellite import (
+    DemoDataProvider,
+    LiveDataProvider,
+    SatelliteProviderNotConfigured,
+    SatelliteProviderUnavailable,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -18,21 +24,43 @@ router = APIRouter(prefix="/internal/v1/geospatial", tags=["geospatial"])
 
 @router.post(
     "/analyze",
+    response_model=GeospatialFeatureCollection,
     summary="Return environmental metrics as a GeoJSON FeatureCollection",
 )
-async def analyze_geospatial(payload: GeospatialAnalyzeRequest) -> dict:
+async def analyze_geospatial(payload: GeospatialAnalyzeRequest) -> GeospatialFeatureCollection:
     settings = get_settings()
 
     if payload.data_mode == "live":
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail=(
-                "Live satellite data is not configured in this milestone. "
-                "Use data_mode='demo' for clearly labelled synthetic data."
-            ),
-        )
+        live_provider = LiveDataProvider(settings)
+        if not live_provider.is_configured:
+            raise HTTPException(
+                status_code=status.HTTP_501_NOT_IMPLEMENTED,
+                detail=(
+                    "Live satellite data is not configured in this milestone. "
+                    "Use data_mode='demo' for clearly labelled synthetic data."
+                ),
+            )
+        try:
+            dataset = await live_provider.load_async(payload.city)
+        except SatelliteProviderNotConfigured as exc:
+            raise HTTPException(
+                status_code=status.HTTP_501_NOT_IMPLEMENTED,
+                detail=str(exc),
+            ) from exc
+        except GeocodingError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
+        except (GeocodingUnavailableError, SatelliteProviderUnavailable) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=str(exc),
+            ) from exc
 
-    provider = DemoDataProvider(settings) if payload.data_mode == "demo" else LiveDataProvider()
+        return build_feature_collection(dataset, payload.city, payload.data_mode)
+
+    provider = DemoDataProvider(settings)
 
     try:
         dataset = provider.load(payload.city)
