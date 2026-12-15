@@ -46,3 +46,18 @@ coverage/
 playwright-report/
 test-results/
 .playwright-mcp/
+
+# Large local satellite datasets and serialized ML artifacts
+ml-ai/data/raw/
+ml-ai/data/processed/
+*.joblib
+
+# Allow only the lightweight XGBoost deployment artifact
+!ml-ai/models/
+!ml-ai/models/experimental/
+!ml-ai/models/experimental/delhi_lst_v1/
+!ml-ai/models/experimental/delhi_lst_v1/D_surface_era5_xgb.joblib
+
+# Exclude all local ML datasets and generated reports
+ml-ai/data/
+ml-ai/reports/

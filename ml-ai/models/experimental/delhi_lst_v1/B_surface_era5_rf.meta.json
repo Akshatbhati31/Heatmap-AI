@@ -1,0 +1,85 @@
+{
+  "model_version": "delhi_lst_rf_era5_v1_experimental",
+  "status": "experimental_not_for_production",
+  "feature_names": [
+    "ndvi",
+    "ndbi",
+    "vegetation_pct",
+    "built_up_pct",
+    "vegetation_deficit_pct",
+    "other_cover_pct",
+    "built_to_veg_ratio",
+    "ndbi_ndvi_diff",
+    "month_sin",
+    "month_cos",
+    "day_of_year_sin",
+    "day_of_year_cos",
+    "season_winter",
+    "season_spring",
+    "season_summer",
+    "season_autumn",
+    "met_air_temp_c",
+    "met_dewpoint_c",
+    "met_relative_humidity_pct",
+    "met_solar_rad_wm2",
+    "met_surface_pressure_hpa",
+    "met_wind_speed_mps",
+    "met_wind_u10_mps",
+    "met_wind_v10_mps",
+    "met_precip_24h_mm",
+    "met_air_temp_24h_mean_c",
+    "met_diurnal_temp_range_24h_c"
+  ],
+  "training_dataset_version": "delhi_expanded_landsat_v1 (72 dates, 1km EPSG:32643)",
+  "training_date_range": [
+    "2020-03-13",
+    "2023-11-09"
+  ],
+  "validation_metrics": {
+    "chronological_rf": {
+      "validation_regime": "strict_chronological",
+      "model_name": "B_surface_era5_rf",
+      "mae": 2.21053,
+      "rmse": 2.748114,
+      "r2": 0.877428,
+      "train_time_ms": 4308.83,
+      "inference_time_ms": 97.36,
+      "train_rows": 66735,
+      "test_rows": 22922
+    },
+    "chronological_xgb": {
+      "validation_regime": "strict_chronological",
+      "model_name": "D_surface_era5_xgb",
+      "mae": 2.302832,
+      "rmse": 2.900867,
+      "r2": 0.863423,
+      "train_time_ms": 581.53,
+      "inference_time_ms": 12.75,
+      "train_rows": 66735,
+      "test_rows": 22922
+    }
+  },
+  "required_units": {
+    "land_surface_temp_c": "\u00b0C",
+    "ndvi": "unitless [-1, 1]",
+    "ndbi": "unitless [-1, 1]",
+    "vegetation_pct": "% [0, 100]",
+    "built_up_pct": "% [0, 100]",
+    "met_air_temp_c": "\u00b0C",
+    "met_dewpoint_c": "\u00b0C",
+    "met_relative_humidity_pct": "% [0, 100]",
+    "met_solar_rad_wm2": "W/m\u00b2",
+    "met_surface_pressure_hpa": "hPa",
+    "met_wind_speed_mps": "m/s"
+  },
+  "meteorological_input_requirements": "Copernicus ERA5 hourly UTC matched strictly at <= acquisition_date (max_lag <= 1.5h) plus 24h antecedent window.",
+  "artifact_sizes_mb": {
+    "B_surface_era5_rf": 95.241,
+    "D_surface_era5_xgb": 0.239
+  },
+  "known_limitations": [
+    "Delhi NCT 1 km grid only; not validated at 100 m or across other Indian cities.",
+    "Requires historical ERA5 reanalysis inputs at overpass time; not a forecasting model.",
+    "Seasonal conformal calibration on 14 calibration dates has limited monsoon sample size."
+  ]
+}

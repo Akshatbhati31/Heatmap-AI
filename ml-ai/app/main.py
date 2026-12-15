@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -9,12 +11,22 @@ from app import __version__
 from app.core.config import get_settings
 from app.routes.analyze import router as analyze_router
 from app.routes.health import router as health_router
+from app.routes.shadow import router as shadow_router
+from app.services.shadow_ml import ShadowMLService
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.shadow_ml.initialize(get_settings())
+    yield
+
 
 app = FastAPI(
     title="HEATMAP AI — ML & AI Service",
     version=__version__,
+    lifespan=lifespan,
     description=(
         "Public analysis API for HEATMAP AI. It fetches environmental measurements "
         "from the independent geospatial service, applies transparent rule-based "
@@ -22,6 +34,8 @@ app = FastAPI(
         "explanations with Gemini. Deterministic fallback is always available."
     ),
 )
+
+app.state.shadow_ml = ShadowMLService()
 
 app.add_middleware(
     CORSMiddleware,
@@ -33,6 +47,7 @@ app.add_middleware(
 
 app.include_router(health_router)
 app.include_router(analyze_router)
+app.include_router(shadow_router)
 
 
 @app.get("/", include_in_schema=False)

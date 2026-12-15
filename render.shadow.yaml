@@ -1,0 +1,22 @@
+# Dedicated Render Free configuration for the isolated Experimental Shadow ML service.
+# Separate from any production ML service; does NOT enable Shadow ML by default.
+services:
+  - type: web
+    name: heatmap-ai-ml-shadow
+    runtime: docker
+    plan: free
+    rootDir: ml-ai
+    dockerfilePath: ./Dockerfile.shadow
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: SHADOW_ML_ENABLED
+        value: "false"
+      - key: SHADOW_MODEL_PATH
+        value: "models/experimental/delhi_lst_v1/D_surface_era5_xgb.joblib"
+      - key: SHADOW_API_TOKEN
+        sync: false
+      - key: SHADOW_MAX_ZONES_PER_REQUEST
+        value: "200"
+      - key: CORS_ORIGINS
+        value: "http://localhost:5173,http://127.0.0.1:5173"

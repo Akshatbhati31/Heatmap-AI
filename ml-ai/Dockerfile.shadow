@@ -1,0 +1,23 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SHADOW_ML_ENABLED=false \
+    SHADOW_MODEL_PATH=models/experimental/delhi_lst_v1/D_surface_era5_xgb.joblib \
+    SHADOW_MAX_ZONES_PER_REQUEST=200
+
+WORKDIR /app
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app ./app
+# Package only the low-memory XGBoost artifact and metadata (exclude RF 95 MB model & ml-ai/data)
+COPY models/experimental/delhi_lst_v1/D_surface_era5_xgb.joblib \
+     models/experimental/delhi_lst_v1/D_surface_era5_xgb.meta.json \
+     ./models/experimental/delhi_lst_v1/
+
+EXPOSE 8000
+
+# Single worker required for 512 MB Render Free memory budget
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
