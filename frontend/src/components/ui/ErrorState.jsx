@@ -1,71 +1,46 @@
-import { AlertTriangle, ArrowRight, Loader2, RefreshCw, Terminal } from 'lucide-react'
+import { Loader2, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { API_BASE_URL } from '../../services/api'
-import GlassCard from './GlassCard'
 
+/**
+ * Analysis failure. Shows the API's own message and a retry. It never
+ * substitutes fabricated results.
+ */
 export default function ErrorState({ message, onRetry, retrying = false }) {
   return (
-    <div className="page-shell">
-      <GlassCard className="mx-auto max-w-3xl p-7 sm:p-9">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-amber-300/20 bg-amber-400/10 text-amber-200">
-            <AlertTriangle size={22} />
+    <div className="page-shell grid min-h-[70vh] place-items-center pt-6">
+      <div role="alert" className="w-full max-w-xl">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-full border border-heat-critical text-heat-ink-critical">
+            <span className="h-2 w-2 rounded-full bg-heat-critical" />
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="eyebrow">Connection check</div>
-            <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">
-              The analysis pipeline did not respond
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">{message}</p>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={onRetry}
-                disabled={retrying}
-                className="btn-primary disabled:cursor-wait disabled:opacity-70"
-              >
-                {retrying ? (
-                  <Loader2 size={15} className="animate-spin" />
-                ) : (
-                  <RefreshCw size={15} />
-                )}
-                {retrying ? 'Retrying' : 'Retry analysis'}
-              </button>
-              <Link to="/methodology" className="btn-secondary">
-                Read methodology
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-
-            <details className="group mt-7 rounded-xl border border-white/[0.07] bg-ink-950/40 p-4">
-              <summary className="flex cursor-pointer list-none items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500 transition hover:text-slate-300">
-                <Terminal size={13} />
-                Local startup checklist
-              </summary>
-              <div className="mt-4 space-y-3 font-mono text-[11px] leading-relaxed text-slate-500">
-                <p>
-                  ML API expected at{' '}
-                  <span className="text-frost-300">{API_BASE_URL}</span>
-                </p>
-                <pre className="overflow-x-auto rounded-lg bg-black/30 p-3 text-slate-400">
-{`cd geospatial
-venv\\Scripts\\activate
-uvicorn app.main:app --reload --port 8001
-
-cd ml-ai
-venv\\Scripts\\activate
-uvicorn app.main:app --reload --port 8000`}
-                </pre>
-                <p>
-                  Demo mode only. No live satellite data is configured in this
-                  milestone.
-                </p>
-              </div>
-            </details>
-          </div>
+          <p className="kicker">Analysis unavailable</p>
         </div>
-      </GlassCard>
+        <h1 className="mt-5 display-md">The analysis service did not answer.</h1>
+        <p className="mt-4 rounded-[10px] border border-line bg-paper p-4 font-mono text-[13px] leading-relaxed text-ink-2">
+          {message}
+        </p>
+        <p className="mt-4 text-sm leading-relaxed text-ink-3">
+          No results are shown until a real response arrives.
+          {import.meta.env.DEV && (
+            <>
+              {' '}Check that the analysis API is reachable at <span className="num text-ink-2">{API_BASE_URL}</span>{' '}
+              and that it can reach the geospatial service on port 8001.
+            </>
+          )}
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          {onRetry && (
+            <button type="button" onClick={onRetry} disabled={retrying} className="btn btn-primary">
+              {retrying ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />}
+              {retrying ? 'Retrying' : 'Retry analysis'}
+            </button>
+          )}
+          <Link to="/methodology" className="btn btn-secondary">
+            Read the methodology
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

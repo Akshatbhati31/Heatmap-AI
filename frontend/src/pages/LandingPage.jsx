@@ -1,445 +1,326 @@
+import { useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import {
-  AlertTriangle,
-  ArrowRight,
-  ArrowUpRight,
-  BrainCircuit,
-  CheckCircle2,
-  Database,
-  Leaf,
-  Loader2,
-  MapPinned,
-  Satellite,
-  ShieldCheck,
-  Sparkles,
-  Sprout,
-  Thermometer,
-} from 'lucide-react'
+import { AlertTriangle, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import HeroCity from '../components/landing/HeroCity'
-import Reveal from '../components/common/Reveal'
-import GlassCard from '../components/ui/GlassCard'
+import GlassReveal from '../components/brand/GlassReveal'
+import GlassButton from '../components/ui/GlassButton'
+import LiquidGlass, { GLASS } from '../components/ui/LiquidGlass'
+import { THERMAL_STEPS, nightMix } from '../components/landing/stageMath'
+import ProblemSection from '../components/landing/ProblemSection'
+import SignalsSection from '../components/landing/SignalsSection'
+import WorkspaceSection from '../components/landing/WorkspaceSection'
+import InterventionsSection from '../components/landing/InterventionsSection'
+import MethodSection from '../components/landing/MethodSection'
+import Segmented from '../components/ui/Segmented'
 import { useAnalysis } from '../hooks/useAnalysis'
 import { useStartAnalysis } from '../hooks/useStartAnalysis'
-import { PIPELINE_STEPS } from '../data/methodology'
-import { fadeUp, staggerContainer } from '../animations/variants'
+import useMediaQuery from '../hooks/useMediaQuery'
+import useScrollProgress from '../hooks/useScrollProgress'
+import useLenis from '../hooks/useLenis'
+import { cn } from '../utils/cn'
 
-const FEATURES = [
+const STAGES = [
   {
-    number: '01',
-    icon: Satellite,
-    title: 'Detect',
-    subtitle: 'See the thermal pattern',
-    description:
-      'Map land-surface temperature, vegetation and built-up signals across every demo zone — with provenance attached to each measurement.',
-    chips: ['LST', 'NDVI', 'NDBI'],
-    tone: 'text-thermal-300 border-thermal-400/20 bg-thermal-500/[0.07]',
+    key: 'massing',
+    label: 'Massing',
+    title: 'A district, as built',
+    body: 'Blocks, streets, a river and parks. Every reading starts from the physical fabric of the city.',
   },
   {
-    number: '02',
-    icon: BrainCircuit,
-    title: 'Diagnose',
-    subtitle: 'Understand the drivers',
-    description:
-      'Turn measurements into transparent evidence: which thresholds were crossed, which factors coincide, and what remains uncertain.',
-    chips: ['Rule-based score', 'Drivers', 'Evidence'],
-    tone: 'text-frost-300 border-frost-300/20 bg-frost-400/[0.07]',
+    key: 'surface',
+    label: 'Surface heat',
+    title: 'Where surfaces run hot',
+    body: 'Dense roofs and wide paving absorb sun and re-radiate it. Water and canopy stay cooler. This is a surface reading, not the air temperature people feel.',
   },
   {
-    number: '03',
-    icon: Sprout,
-    title: 'Prescribe',
-    subtitle: 'Rank the cooling actions',
-    description:
-      'Prioritise tree planting, cool roofs, green roofs, parks and shaded corridors from the zone’s own measurements — never invented data.',
-    chips: ['Ranked actions', 'Gemini optional', 'Fallback'],
-    tone: 'text-emerald-300 border-emerald-300/20 bg-emerald-400/[0.07]',
+    key: 'signals',
+    label: 'Signals',
+    title: 'Why they run hot',
+    body: 'High built-up cover and sparse canopy coincide in the hottest cells. Heatmap AI weighs the same signals: NDBI, NDVI, vegetation and built-up share.',
+  },
+  {
+    key: 'cooling',
+    label: 'Cooling',
+    title: 'Where to act first',
+    body: 'Candidate actions go where heat and its drivers concentrate: cool and green roofs, trees along hot avenues. Placement is illustrative; no cooling effect is modelled.',
   },
 ]
 
-const QUESTIONS = [
-  'Which zones carry the highest land-surface heat signal?',
-  'Which environmental factors coincide in those zones?',
-  'How much vegetation and built-up surface is present?',
-  'Which zones should authorities investigate first?',
-  'Which cooling actions are plausible for each zone?',
-  'What evidence supports each recommendation?',
-]
+function StageLegend({ stage, night }) {
+  const text = night ? 'text-night-muted' : 'text-ink-3'
+  if (stage === 1) {
+    return (
+      <div className="mt-5">
+        <div className="flex h-2.5 w-56 overflow-hidden rounded-sm" aria-hidden="true">
+          {THERMAL_STEPS.map((color) => (
+            <span key={color} className="flex-1" style={{ background: color }} />
+          ))}
+        </div>
+        <div className={cn('mt-1.5 flex w-56 justify-between text-xs', text)}>
+          <span>Cooler</span>
+          <span>Hotter, illustrative</span>
+        </div>
+      </div>
+    )
+  }
+  const items =
+    stage === 2
+      ? [
+          ['#BDB7A8', 'Built-up, paved'],
+          ['#57A06A', 'Canopy'],
+          ['#1F3A40', 'Water'],
+        ]
+      : stage === 3
+        ? [
+            ['#FAFCFB', 'Cool roof'],
+            ['#6F9A62', 'Green roof'],
+            ['#3E7247', 'Street tree'],
+          ]
+        : null
+  if (!items) return null
+  return (
+    <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+      {items.map(([color, name]) => (
+        <li key={name} className={cn('flex items-center gap-2 text-xs', text)}>
+          <span className="h-3 w-3 rounded-[3px] ring-1 ring-black/15" style={{ background: color }} aria-hidden="true" />
+          {name}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
-const SIGNALS = [
-  { label: 'LST', value: '42.3°C', width: '86%', className: 'bg-gradient-to-r from-thermal-500 to-ember' },
-  { label: 'NDVI', value: '0.08', width: '12%', className: 'bg-gradient-to-r from-emerald-500/60 to-emerald-300' },
-  { label: 'Vegetation', value: '8%', width: '8%', className: 'bg-gradient-to-r from-emerald-500/60 to-emerald-300' },
-  { label: 'Built-up', value: '86%', width: '86%', className: 'bg-gradient-to-r from-frost-500/70 to-frost-300' },
-]
+function HeroCopy({ start, pending, error, tone = 'light' }) {
+  return (
+    <div>
+      <div className="flex items-center gap-6">
+        <GlassReveal size={72} className="-my-1" />
+        <p className={cn('kicker', tone === 'night' && 'text-night-muted')}>Urban heat screening, demo build</p>
+      </div>
+      <h1 className="display-xl hero-title mt-5 max-w-[14ch] text-balance">See which blocks run hottest, and why.</h1>
+      <p className="lede mt-6 max-w-[42ch]">
+        Heatmap AI screens city zones for land-surface heat, sparse vegetation and dense
+        built-up cover, explains what drives each score, and ranks the cooling actions worth
+        investigating first.
+      </p>
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <GlassButton tone="ink" size="lg" icon={ArrowRight} loading={pending} onClick={start}>
+          {pending ? 'Running analysis' : 'Run the demo analysis'}
+        </GlassButton>
+        <GlassButton as={Link} to="/methodology" size="lg">
+          How the score works
+        </GlassButton>
+      </div>
+      {error && (
+        <p role="alert" className="mt-5 flex max-w-lg items-start gap-2 rounded-[10px] border border-heat-critical/40 bg-paper p-3 text-sm text-heat-ink-critical">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          {error}
+        </p>
+      )}
+      <dl className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+        {[
+          ['5', 'measurements per zone'],
+          ['8', 'cooling action types'],
+          ['1', 'published scoring formula'],
+        ].map(([n, label]) => (
+          <div key={label} className="flex items-baseline gap-2">
+            <dt className="num text-lg text-ink">{n}</dt>
+            <dd className="text-ink-3">{label}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+/** Desktop: pinned, scroll-driven model with four readings. */
+function PinnedStory({ start, pending, error }) {
+  const ref = useRef(null)
+  const reduceMotion = useReducedMotion()
+  const progress = useScrollProgress(ref, true)
+  const night = nightMix(progress)
+  const stage = Math.min(3, Math.round(progress * 3))
+  const heroVisible = progress < 0.07
+  const isNight = night > 0.5
+  const bg = `color-mix(in srgb, #0E1417 ${Math.round(night * 100)}%, #E8EBE9)`
+
+  const jump = (index) => {
+    const el = ref.current
+    if (!el) return
+    const top = el.getBoundingClientRect().top + window.scrollY
+    const span = el.offsetHeight - window.innerHeight
+    window.scrollTo({ top: top + (span * index) / 3 + (index ? 2 : 0), behavior: reduceMotion ? 'auto' : 'smooth' })
+  }
+
+  return (
+    <section ref={ref} className="relative" style={{ height: '440vh' }} aria-label="Illustrative district model">
+      <div
+        className="sticky top-0 h-screen overflow-hidden"
+        style={{ background: bg }}
+        data-tone={isNight ? 'night' : undefined}
+      >
+        <HeroCity progress={progress} className="absolute inset-0" />
+
+        <div className="relative mx-auto flex h-full max-w-[1440px] items-center px-10">
+          {heroVisible ? (
+            <motion.div
+              key="hero"
+              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 max-w-[540px] pt-10"
+            >
+              <HeroCopy start={start} pending={pending} error={error} />
+            </motion.div>
+          ) : (
+            <motion.div
+              key={STAGES[stage].key}
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className={cn('relative z-10 max-w-[380px]', isNight && 'on-night')}
+            >
+              <p className={cn('num text-sm', isNight ? 'text-night-muted' : 'text-ink-3')}>
+                {String(stage + 1).padStart(2, '0')} / 04 · {STAGES[stage].label}
+              </p>
+              <h2 className={cn('display-lg mt-3', isNight && 'text-night-text')}>{STAGES[stage].title}</h2>
+              <p className={cn('mt-4 text-[1.0625rem] leading-relaxed', isNight ? 'text-night-muted' : 'text-ink-2')}>
+                {STAGES[stage].body}
+              </p>
+              <StageLegend stage={stage} night={isNight} />
+            </motion.div>
+          )}
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 z-10">
+          <div className="mx-auto flex max-w-[1440px] flex-col items-end gap-2 px-10 pb-6">
+            <p className={cn('px-3 text-xs', isNight ? 'text-night-muted' : 'text-ink-3')}>
+              Illustrative procedural model. Not satellite geometry, no measured temperatures.
+            </p>
+            <nav aria-label="Model readings">
+              <LiquidGlass {...GLASS.control} tone={isNight ? 'night' : 'light'} className="p-1">
+                <ol className="flex items-center gap-0.5">
+                  {STAGES.map((item, index) => {
+                    const active = !heroVisible && index === stage
+                    return (
+                      <li key={item.key} className="relative">
+                        {active && (
+                          <motion.span
+                            layoutId="reading-pill"
+                            aria-hidden="true"
+                            className={cn('absolute inset-0 rounded-full', isNight ? 'bg-night-text' : 'bg-ink')}
+                            transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 34 }}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => jump(index)}
+                          aria-current={active ? 'step' : undefined}
+                          className={cn(
+                            'relative flex min-h-[40px] items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-colors',
+                            active
+                              ? isNight
+                                ? 'text-night'
+                                : 'text-paper'
+                              : isNight
+                                ? 'text-night-muted hover:text-night-text'
+                                : 'text-ink-2 hover:text-ink',
+                          )}
+                        >
+                          <span className="num text-xs opacity-70">{String(index + 1).padStart(2, '0')}</span>
+                          {item.label}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </LiquidGlass>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Mobile, tablet and reduced motion: same four readings, chosen with a control. */
+function SteppedStory({ start, pending, error }) {
+  const [stage, setStage] = useState(0)
+  const progress = stage / 3
+  const night = nightMix(progress) > 0.5
+
+  return (
+    <section className="px-4 pb-16 pt-28 sm:px-6" aria-label="Introduction">
+      <div className="mx-auto max-w-3xl">
+        <HeroCopy start={start} pending={pending} error={error} />
+      </div>
+      <figure className="mx-auto mt-12 max-w-3xl">
+        <div
+          className="relative aspect-[4/5] overflow-hidden rounded-[18px] transition-colors duration-700 sm:aspect-[4/3]"
+          style={{ background: night ? '#0E1417' : '#DFE3E1' }}
+          data-tone={night ? 'night' : undefined}
+        >
+          <HeroCity progress={progress} className="absolute inset-0" />
+          <p className={cn('absolute left-4 top-4 text-xs', night ? 'text-night-muted' : 'text-ink-3')}>
+            Illustrative model, not satellite data
+          </p>
+        </div>
+        <div className="mt-4 overflow-x-auto pb-1">
+          <Segmented
+            ariaLabel="Model reading"
+            items={STAGES.map((item, index) => ({ value: String(index), label: item.label }))}
+            value={String(stage)}
+            onValueChange={(value) => setStage(Number(value))}
+          />
+        </div>
+        <figcaption className="mt-5" aria-live="polite">
+          <h2 className="display-md">{STAGES[stage].title}</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{STAGES[stage].body}</p>
+          <StageLegend stage={stage} night={false} />
+        </figcaption>
+      </figure>
+    </section>
+  )
+}
 
 export default function LandingPage() {
   const reduceMotion = useReducedMotion()
+  const desktop = useMediaQuery('(min-width: 1180px)')
+  const pinned = desktop && !reduceMotion
   const { start, pending } = useStartAnalysis()
   const { error } = useAnalysis()
+  useLenis(true)
+
+  const storyProps = useMemo(() => ({ start, pending, error }), [start, pending, error])
 
   return (
     <div className="relative">
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-[1500px] items-center gap-14 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-[1.02fr_.98fr] lg:gap-10 lg:px-8 lg:pb-28 lg:pt-20">
-          <motion.div
-            initial={reduceMotion ? false : 'hidden'}
-            animate="visible"
-            variants={staggerContainer}
-            className="relative z-10"
-          >
-            <motion.div variants={fadeUp} className="inline-flex items-center gap-2 rounded-full border border-frost-300/15 bg-frost-400/[0.05] px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-frost-300/80 backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-thermal-500 shadow-[0_0_10px_rgba(255,107,53,.8)]" />
-              Urban heat intelligence · demo build
-            </motion.div>
+      {pinned ? <PinnedStory {...storyProps} /> : <SteppedStory {...storyProps} />}
+      <ProblemSection />
+      <SignalsSection />
+      <WorkspaceSection />
+      <InterventionsSection />
+      <MethodSection />
 
-            <motion.h1
-              variants={fadeUp}
-              className="mt-7 max-w-3xl font-display text-[2.65rem] font-semibold leading-[0.98] tracking-[-0.045em] text-balance sm:text-6xl lg:text-[4.4rem]"
-            >
-              Understand the heat.
-              <br />
-              <span className="text-gradient-heat">Engineer the cool.</span>
-            </motion.h1>
-
-            <motion.p
-              variants={fadeUp}
-              className="mt-6 max-w-xl text-[15px] leading-relaxed text-slate-400 sm:text-base"
-            >
-              HEATMAP AI turns urban environmental signals into transparent heat
-              priorities and location-specific cooling actions. Built as three
-              independent services — geospatial, intelligence and interface.
-            </motion.p>
-
-            <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={start}
-                disabled={pending}
-                className="btn-primary px-6 py-3.5 disabled:cursor-wait disabled:opacity-80"
-              >
-                {pending ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <MapPinned size={17} />
-                )}
-                {pending ? 'Opening demo analysis' : 'Run demo analysis'}
-                {!pending && <ArrowRight size={16} />}
-              </button>
-              <Link to="/methodology" className="btn-secondary px-5 py-3.5">
-                Examine the methodology
+      <section data-tone="night" className="on-night bg-night text-night-text">
+        <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:items-end lg:px-10 lg:py-32">
+          <h2 className="display-lg max-w-[14ch] text-night-text">Open the demo and read the evidence yourself.</h2>
+          <div>
+            <p className="text-[1.0625rem] leading-relaxed text-night-muted">
+              Six synthetic zones, scored live by the API. Every number on the dashboard comes from
+              the response, with its source and limits beside it.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <GlassButton tone="light" size="lg" icon={ArrowRight} loading={pending} onClick={start}>
+                {pending ? 'Running analysis' : 'Run the demo analysis'}
+              </GlassButton>
+              <Link to="/planner" className="btn btn-outline-night h-12 px-6 text-[15px]">
+                Go to the cooling planner
               </Link>
-            </motion.div>
-
-            {error && (
-              <motion.div
-                variants={fadeUp}
-                className="mt-5 flex max-w-xl items-start gap-2.5 rounded-xl border border-amber-300/20 bg-amber-400/[0.06] px-3.5 py-3 text-xs leading-relaxed text-amber-100/80"
-              >
-                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-300" />
-                <span>{error}</span>
-              </motion.div>
-            )}
-
-            <motion.div
-              variants={fadeUp}
-              className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-slate-500"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck size={13} className="text-frost-300/70" />
-                Transparent rule-based scoring
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Database size={13} className="text-frost-300/70" />
-                Synthetic demo data
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Sparkles size={13} className="text-frost-300/70" />
-                Gemini optional, fallback always on
-              </span>
-            </motion.div>
-
-            <motion.div
-              variants={fadeUp}
-              className="mt-10 flex flex-wrap gap-7 border-t border-white/[0.06] pt-5"
-            >
-              {[
-                ['06', 'demo zones'],
-                ['05', 'environmental metrics'],
-                ['03', 'independent services'],
-              ].map(([value, label]) => (
-                <div key={label}>
-                  <p className="font-display text-lg font-semibold text-slate-100">{value}</p>
-                  <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-600">
-                    {label}
-                  </p>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-
-          <div className="relative">
-            <HeroCity />
-          </div>
-        </div>
-      </section>
-
-      <div className="relative z-10 border-y border-white/[0.06] bg-white/[0.015]">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3.5 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600 sm:px-6 lg:px-8">
-          <span className="text-slate-500">Intelligence stack</span>
-          {['Land-surface temperature', 'NDVI', 'NDBI', 'Vegetation cover', 'Built-up cover', 'Priority score', 'Cooling actions'].map(
-            (item) => (
-              <span key={item} className="inline-flex items-center gap-2">
-                <span className="h-1 w-1 rounded-full bg-frost-400/40" />
-                {item}
-              </span>
-            ),
-          )}
-        </div>
-      </div>
-
-      <section className="mx-auto max-w-[1500px] px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <Reveal>
-          <div className="eyebrow">The platform</div>
-          <div className="mt-4 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-            <h2 className="max-w-2xl text-3xl font-semibold sm:text-4xl">
-              From thermal signal to a defensible cooling plan.
-            </h2>
-            <p className="max-w-md text-sm leading-relaxed text-slate-500">
-              A scientific command centre for screening urban heat. Every score is
-              explainable, every recommendation traces back to a measurement.
-            </p>
-          </div>
-        </Reveal>
-
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
-          {FEATURES.map((feature, index) => {
-            const Icon = feature.icon
-            return (
-              <Reveal key={feature.title} delay={index * 0.08}>
-                <GlassCard interactive className="group h-full p-6 sm:p-7">
-                  <div className="flex items-start justify-between">
-                    <span
-                      className={`grid h-11 w-11 place-items-center rounded-xl border ${feature.tone}`}
-                    >
-                      <Icon size={19} strokeWidth={1.6} />
-                    </span>
-                    <span className="font-mono text-[10px] tracking-[0.2em] text-slate-700">
-                      {feature.number}
-                    </span>
-                  </div>
-                  <p className="mt-7 font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
-                    {feature.subtitle}
-                  </p>
-                  <h3 className="mt-1 text-2xl font-semibold">{feature.title}</h3>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                    {feature.description}
-                  </p>
-                  <div className="mt-6 flex flex-wrap gap-1.5">
-                    {feature.chips.map((chip) => (
-                      <span key={chip} className="chip">
-                        {chip}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-7 flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-600 transition group-hover:text-frost-300">
-                    Inspect in console
-                    <ArrowUpRight size={11} />
-                  </div>
-                </GlassCard>
-              </Reveal>
-            )
-          })}
-        </div>
-      </section>
-
-      <section className="relative border-y border-white/[0.06] bg-ink-900/30">
-        <div className="mx-auto grid max-w-[1500px] gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:py-24">
-          <Reveal>
-            <div className="eyebrow">Decision questions</div>
-            <h2 className="mt-4 max-w-xl text-3xl font-semibold sm:text-4xl">
-              Designed around the questions heat planners actually ask.
-            </h2>
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-500">
-              Not a wall of charts. A structured line of reasoning from surface
-              measurements to candidate actions — with the limits stated openly.
-            </p>
-
-            <div className="mt-8 grid gap-2.5">
-              {QUESTIONS.map((question) => (
-                <div
-                  key={question}
-                  className="flex items-start gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] px-3.5 py-3"
-                >
-                  <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-300/70" />
-                  <span className="text-sm leading-relaxed text-slate-400">{question}</span>
-                </div>
-              ))}
-            </div>
-          </Reveal>
-
-          <Reveal delay={0.12}>
-            <GlassCard className="relative h-full min-h-[470px] p-6 sm:p-8">
-              <div className="scan-overlay" />
-              <div className="relative">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="data-label">Interface preview</p>
-                    <h3 className="mt-1 text-lg font-semibold">Zone signal profile</h3>
-                  </div>
-                  <span className="chip">Illustrative</span>
-                </div>
-
-                <div className="mt-7 flex items-center gap-5">
-                  <div
-                    className="priority-ring h-24 w-24 shrink-0"
-                    style={{ '--score': 88, '--ring-color': '#ff6b35' }}
-                  >
-                    <div className="text-center">
-                      <p className="font-display text-2xl font-semibold text-white">88</p>
-                      <p className="font-mono text-[7px] uppercase tracking-[0.12em] text-thermal-300">
-                        critical
-                      </p>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-600">
-                      Sample Zone 01
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-400">
-                      High surface heat coincides with sparse vegetation and dense
-                      built-up cover.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-7 space-y-4">
-                  {SIGNALS.map((signal) => (
-                    <div key={signal.label}>
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-500">{signal.label}</span>
-                        <span className="font-mono text-slate-300">{signal.value}</span>
-                      </div>
-                      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.05]">
-                        <div
-                          className={`h-full rounded-full ${signal.className}`}
-                          style={{ width: signal.width }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-7 rounded-xl border border-emerald-300/15 bg-emerald-400/[0.04] p-4">
-                  <div className="flex items-center gap-2">
-                    <Leaf size={14} className="text-emerald-300" />
-                    <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-emerald-200/80">
-                      Top candidate action
-                    </p>
-                  </div>
-                  <p className="mt-2 text-sm text-slate-300">Increase tree cover and shaded canopy</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                    Requires planting space, water and a site survey. No cooling
-                    reduction is guaranteed.
-                  </p>
-                </div>
-
-                <p className="mt-5 font-mono text-[8px] uppercase tracking-[0.16em] text-slate-700">
-                  Illustrative demo values · not satellite observations
-                </p>
-              </div>
-            </GlassCard>
-          </Reveal>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-[1500px] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-        <Reveal>
-          <div className="eyebrow">Integration architecture</div>
-          <div className="mt-4 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-            <h2 className="max-w-2xl text-3xl font-semibold sm:text-4xl">
-              Three services. One accountable pipeline.
-            </h2>
-            <p className="max-w-md text-sm leading-relaxed text-slate-500">
-              Clean seams, documented contracts, no circular dependencies. Each
-              developer can work independently.
-            </p>
-          </div>
-        </Reveal>
-
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
-          {PIPELINE_STEPS.map((step, index) => (
-            <Reveal key={step.title} delay={index * 0.08}>
-              <GlassCard className="relative h-full p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <span className="font-display text-4xl font-semibold text-white/[0.08]">
-                    {step.number}
-                  </span>
-                  <span className="chip">Port {step.port}</span>
-                </div>
-                <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  {step.description}
-                </p>
-                {index < PIPELINE_STEPS.length - 1 && (
-                  <span className="absolute -right-2.5 top-1/2 hidden h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-ink-900 text-slate-600 lg:flex">
-                    <ArrowRight size={11} />
-                  </span>
-                )}
-              </GlassCard>
-            </Reveal>
-          ))}
-        </div>
-
-        <Reveal delay={0.15}>
-          <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 sm:flex-row sm:items-center">
-            <p className="font-mono text-[10px] leading-relaxed tracking-[0.04em] text-slate-500">
-              Browser → ML &amp; AI :8000 → Geospatial :8001 · documented HTTP only
-            </p>
-            <Link
-              to="/methodology"
-              className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-frost-300/80 transition hover:text-frost-300"
-            >
-              Read the contract
-              <ArrowRight size={11} />
-            </Link>
-          </div>
-        </Reveal>
-      </section>
-
-      <section className="mx-auto max-w-[1500px] px-4 pb-24 sm:px-6 lg:px-8">
-        <Reveal>
-          <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-ink-900/50 p-8 sm:p-12">
-            <div className="absolute -right-20 -top-28 h-80 w-80 rounded-full bg-thermal-500/[0.12] blur-3xl" />
-            <div className="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-frost-500/[0.1] blur-3xl" />
-            <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
-              <div>
-                <div className="eyebrow">Enter the console</div>
-                <h2 className="mt-4 max-w-2xl text-3xl font-semibold sm:text-4xl">
-                  Screen the demo grid. Inspect the evidence. Build a cooling plan.
-                </h2>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-500">
-                  Six synthetic zones, five environmental measurements, one clearly
-                  labelled pipeline. No satellite credentials required.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={start}
-                  disabled={pending}
-                  className="btn-primary"
-                >
-                  {pending ? <Loader2 size={16} className="animate-spin" /> : <Thermometer size={16} />}
-                  {pending ? 'Running analysis' : 'Open demo analysis'}
-                </button>
-                <Link to="/planner" className="btn-secondary">
-                  View planner
-                </Link>
-              </div>
             </div>
           </div>
-        </Reveal>
+        </div>
       </section>
     </div>
   )

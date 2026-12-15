@@ -33,8 +33,6 @@ def build_zone_insight_prompt(analysis: AnalyzeResponse) -> str:
             {
                 "zone_id": zone.id,
                 "name": zone.name,
-                "is_synthetic": zone.is_synthetic,
-                "acquisition_date": zone.acquisition_date,
                 "metrics": zone.metrics.model_dump(),
                 "priority_score": zone.priority_score,
                 "priority_level": zone.priority_level,
@@ -58,13 +56,9 @@ def build_zone_insight_prompt(analysis: AnalyzeResponse) -> str:
             }
         )
 
-    is_synthetic = analysis.data_mode == "demo" or any(
-        zone.is_synthetic for zone in analysis.zones
-    )
     payload = {
         "city": analysis.city,
         "data_mode": analysis.data_mode,
-        "is_synthetic": is_synthetic,
         "data_source": analysis.data_source,
         "disclaimer": analysis.disclaimer,
         "summary": analysis.summary.model_dump(),
@@ -81,21 +75,11 @@ def build_zone_insight_prompt(analysis: AnalyzeResponse) -> str:
         ],
     }
 
-    data_note = (
-        "that synthetic demo data is not satellite-observed"
-        if is_synthetic
-        else (
-            "that the measurements are satellite-derived screening estimates "
-            "(land-surface temperature is not human-level air temperature) and "
-            "preserve the satellite provenance/acquisition date"
-        )
-    )
-
     return (
         "Explain the supplied urban-heat screening results. Mention the leading "
         "drivers and the most relevant candidate interventions. Note that candidate "
-        f"actions require site verification and {data_note}. "
-        "Do not add any measurement not present in the input.\n\n"
+        "actions require site verification and that synthetic demo data is not "
+        "satellite-observed. Do not add any measurement not present in the input.\n\n"
         f"INPUT:\n{json.dumps(payload, indent=2)}\n\n"
         f"RETURN THIS JSON SHAPE:\n{json.dumps(schema, indent=2)}"
     )

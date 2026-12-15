@@ -1,47 +1,33 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  Download,
-  Layers,
-  Loader2,
-  RefreshCw,
-  Sparkles,
-} from 'lucide-react'
+import { AlertTriangle, ArrowRight, Download, Loader2, RefreshCw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import DataProvenance from '../components/dashboard/DataProvenance'
 import SummaryCards from '../components/dashboard/SummaryCards'
 import ZoneRanking from '../components/dashboard/ZoneRanking'
 import ZoneDetailPanel from '../components/dashboard/ZoneDetailPanel'
-import GlassCard from '../components/ui/GlassCard'
 import ErrorState from '../components/ui/ErrorState'
 import LoadingState from '../components/ui/LoadingState'
 import { useAnalysis } from '../hooks/useAnalysis'
-import { downloadJson, formatDateTime } from '../utils/format'
-import { cn } from '../utils/cn'
+import { downloadJson, formatDateTime, formatTemp } from '../utils/format'
 
 const HeatMap = lazy(() => import('../components/dashboard/HeatMap'))
 const DashboardCharts = lazy(() => import('../components/dashboard/DashboardCharts'))
 
 function MapFallback() {
   return (
-    <div className="relative h-[520px] overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-950 lg:h-[590px]">
-      <div className="skeleton absolute inset-0 rounded-none opacity-40" />
-      <div className="absolute inset-0 grid place-items-center">
-        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-ink-950/80 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
-          <Loader2 size={12} className="animate-spin" />
-          Loading map engine
-        </div>
-      </div>
+    <div className="map-shell relative grid h-[440px] place-items-center rounded-[14px] border border-line-soft sm:h-[560px] lg:h-[640px]">
+      <p className="flex items-center gap-2 text-sm text-ink-3" role="status">
+        <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+        Loading the map
+      </p>
     </div>
   )
 }
 
 function ChartsFallback() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div className="skeleton h-[380px] rounded-2xl" />
-      <div className="skeleton h-[380px] rounded-2xl" />
+    <div className="grid gap-4 lg:grid-cols-2" role="status" aria-label="Loading charts">
+      <div className="skeleton h-[380px] rounded-[14px]" />
+      <div className="skeleton h-[380px] rounded-[14px]" />
     </div>
   )
 }
@@ -53,9 +39,7 @@ export default function DashboardPage() {
   const [selectedId, setSelectedId] = useState(queryZone)
 
   useEffect(() => {
-    if (!analysis && status === 'idle') {
-      ensureAnalysis()
-    }
+    if (!analysis && status === 'idle') ensureAnalysis()
   }, [analysis, status, ensureAnalysis])
 
   useEffect(() => {
@@ -65,7 +49,6 @@ export default function DashboardPage() {
       (queryZone && ids.has(queryZone) && queryZone) ||
       (selectedId && ids.has(selectedId) && selectedId) ||
       analysis.zones[0].id
-
     if (next !== selectedId) setSelectedId(next)
   }, [analysis, queryZone, selectedId])
 
@@ -82,194 +65,111 @@ export default function DashboardPage() {
   }
 
   if (!analysis && error) {
-    return (
-      <ErrorState
-        message={error}
-        onRetry={() => refresh()}
-        retrying={status === 'loading'}
-      />
-    )
+    return <ErrorState message={error} onRetry={() => refresh()} retrying={status === 'loading'} />
   }
-
-  if (!analysis) {
-    return <LoadingState />
-  }
+  if (!analysis) return <LoadingState />
 
   const isRefreshing = status === 'loading'
-  const aiStatus = analysis.ai?.status
-  const aiBadge =
-    aiStatus === 'used'
-      ? { label: 'Gemini', className: 'border-frost-300/20 text-frost-300' }
-      : aiStatus === 'fallback'
-        ? { label: 'Fallback', className: 'border-amber-300/20 text-amber-200' }
-        : { label: 'Deterministic', className: 'border-emerald-300/20 text-emerald-200' }
 
   return (
     <div className="page-shell">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="eyebrow">Command centre</span>
-            <span className="chip border-thermal-400/20 bg-thermal-500/[0.05] text-thermal-200">
-              Demo analysis
-            </span>
-          </div>
-          <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">
-            Urban heat intelligence
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            {analysis.city} · {analysis.summary.zones_analyzed} synthetic zones screened
-            for surface heat, vegetation stress and built-up intensity.
+          <p className="kicker">
+            <span className="h-1.5 w-1.5 rounded-full bg-vermilion" aria-hidden="true" />
+            {analysis.city} · demo analysis
+          </p>
+          <h1 className="display-lg mt-3">Heat priority, zone by zone</h1>
+          <p className="num mt-3 text-sm text-ink-2 lg:hidden">
+            {analysis.summary.zones_analyzed} zones · {analysis.summary.critical_hotspots} critical · mean LST{' '}
+            {formatTemp(analysis.summary.average_land_surface_temp_c)}
+          </p>
+          <p className="mt-3 hidden max-w-[60ch] text-[15px] leading-relaxed text-ink-2 lg:block">
+            Each zone is scored from five surface measurements. Select one on the map or in the list to see
+            what drives its score and which actions it qualifies for.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate-600 sm:inline">
-            {isRefreshing ? 'Refreshing' : `Updated ${formatDateTime(analysis.generated_at)}`}
+          <span className="mr-1 hidden text-xs text-ink-3 sm:inline" aria-live="polite">
+            {isRefreshing ? 'Refreshing…' : `Updated ${formatDateTime(analysis.generated_at)}`}
           </span>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={isRefreshing}
-            className="btn-secondary px-3.5 py-2.5 text-xs disabled:cursor-wait disabled:opacity-60"
-          >
-            <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
+          <button type="button" onClick={refresh} disabled={isRefreshing} className="btn btn-secondary btn-sm">
+            <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
             {isRefreshing ? 'Refreshing' : 'Refresh'}
           </button>
           <button
             type="button"
             onClick={() => downloadJson(analysis, `heatmap-ai-${analysis.analysis_id}.json`)}
-            className="btn-secondary px-3.5 py-2.5 text-xs"
+            className="btn btn-secondary btn-sm"
           >
-            <Download size={13} />
+            <Download size={15} aria-hidden="true" />
             Export JSON
           </button>
-          <Link to="/planner" className="btn-primary px-3.5 py-2.5 text-xs">
+          <Link to="/planner" className="btn btn-primary btn-sm">
             Cooling planner
-            <ArrowUpRight size={13} />
+            <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
-      </div>
+      </header>
 
       {error && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300/20 bg-amber-400/[0.055] px-3.5 py-2.5 text-[11px] text-amber-100/80">
-          <AlertTriangle size={13} className="shrink-0 text-amber-300" />
-          <span className="flex-1">Refresh failed: {error} Showing the last successful analysis.</span>
-          <button
-            type="button"
-            onClick={refresh}
-            className="font-mono text-[9px] uppercase tracking-[0.1em] text-amber-200 underline-offset-4 hover:underline"
-          >
-            Retry
-          </button>
+        <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 rounded-[12px] border border-heat-high/40 bg-[#FBEDE4] px-4 py-3 text-sm text-ink">
+          <AlertTriangle size={16} className="shrink-0 text-heat-ink-high" aria-hidden="true" />
+          <span className="flex-1">
+            Refresh failed: {error} Showing the last successful analysis.
+          </span>
+          <button type="button" onClick={refresh} className="btn btn-quiet btn-sm">Try again</button>
         </div>
       )}
 
-      <div className="mt-5">
-        <DataProvenance analysis={analysis} />
+      <div className="mt-6 flex flex-col gap-4 lg:mt-8">
+      <div className="order-2 lg:order-1">
+        <SummaryCards analysis={analysis} />
       </div>
 
-      <div className="mt-4">
-        <SummaryCards summary={analysis.summary} />
+      <div className="order-1 grid gap-4 lg:order-2 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="order-2 lg:order-1 lg:h-[640px]">
+          <ZoneRanking zones={analysis.zones} selectedId={selectedZone?.id} onSelect={selectZone} className="h-full max-h-[520px] lg:max-h-none" />
+        </div>
+        <div className="order-1 min-w-0 lg:order-2">
+          <Suspense fallback={<MapFallback />}>
+            <HeatMap zones={analysis.zones} selectedId={selectedZone?.id} onSelect={selectZone} />
+          </Suspense>
+        </div>
       </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.46fr_.74fr]">
-        <GlassCard className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <Layers size={14} className="text-frost-300" />
-              <div>
-                <h2 className="text-sm font-semibold">Heat atlas</h2>
-                <p className="text-[10px] text-slate-500">
-                  Thermal priority polygons and intervention markers
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="chip">Synthetic geometry</span>
-              {selectedZone && (
-                <span className="hidden font-mono text-[9px] text-slate-500 sm:inline">
-                  Focus · {selectedZone.id}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="p-2">
-            <Suspense fallback={<MapFallback />}>
-              <HeatMap
-                zones={analysis.zones}
-                selectedId={selectedZone?.id}
-                onSelect={selectZone}
-              />
-            </Suspense>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="p-4 sm:p-5">
-          <ZoneRanking
-            zones={analysis.zones}
-            selectedId={selectedZone?.id}
-            onSelect={selectZone}
-          />
-        </GlassCard>
       </div>
 
       {selectedZone && (
-        <GlassCard className="mt-4 p-5 sm:p-6">
-          <ZoneDetailPanel zone={selectedZone} />
-        </GlassCard>
+        <div className="mt-4">
+          <ZoneDetailPanel zone={selectedZone} scoringConfig={analysis.scoring_config} />
+        </div>
       )}
 
-      <GlassCard className="mt-4 border-gradient p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-frost-300/20 bg-frost-400/[0.07] text-frost-300">
-            <Sparkles size={17} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">
-                Intelligence summary
-              </p>
-              <span
-                className={cn(
-                  'rounded-full border px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em]',
-                  aiBadge.className,
-                )}
-              >
-                {aiBadge.label}
-              </span>
-              {analysis.ai?.model && (
-                <span className="font-mono text-[8px] text-slate-700">{analysis.ai.model}</span>
-              )}
-            </div>
-            <p className="mt-2 max-w-4xl text-[13px] leading-relaxed text-slate-300">
-              {analysis.ai?.city_summary}
-            </p>
-            <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.1em] text-slate-700">
-              {analysis.ai?.message}
-            </p>
-          </div>
+      <section aria-labelledby="city-summary-title" className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div>
+          <h2 id="city-summary-title" className="display-md">City reading</h2>
+          <p className="mt-2 text-sm text-ink-3">
+            {analysis.ai?.summary_source === 'gemini' || analysis.ai?.status === 'used'
+              ? `Written by Gemini${analysis.ai?.model ? ` (${analysis.ai.model})` : ''} from the zone metrics.`
+              : 'Written from rule-based templates. No language model involved.'}
+          </p>
         </div>
-      </GlassCard>
+        <p className="text-pretty text-lg leading-relaxed text-ink-2">{analysis.ai?.city_summary}</p>
+      </section>
 
-      <div className="mt-4">
+      <div className="mt-10">
         <Suspense fallback={<ChartsFallback />}>
-          <DashboardCharts
-            zones={analysis.zones}
-            averageLst={analysis.summary.average_land_surface_temp_c}
-          />
+          <DashboardCharts zones={analysis.zones} averageLst={analysis.summary.average_land_surface_temp_c} />
         </Suspense>
       </div>
 
-      <div className="mt-6 flex flex-col items-start justify-between gap-2 rounded-xl border border-white/[0.05] bg-white/[0.015] px-4 py-3 sm:flex-row sm:items-center">
-        <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-slate-700">
-          Response · {analysis.analysis_id} · scoring v{analysis.scoring_config?.version}
-        </p>
-        <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-slate-700">
-          Browser → ML &amp; AI :8000 → Geospatial :8001
-        </p>
-      </div>
+      <p className="num mt-10 flex flex-wrap justify-between gap-2 border-t border-line pt-4 text-xs text-ink-3">
+        <span>
+          {analysis.analysis_id} · scoring {analysis.scoring_config?.method} v{analysis.scoring_config?.version}
+        </span>
+        {import.meta.env.DEV && <span>Browser → Analysis API :8000 → Geospatial :8001</span>}
+      </p>
     </div>
   )
 }

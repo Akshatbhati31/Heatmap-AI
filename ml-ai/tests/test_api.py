@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.main import app
-from app.prompts.zone_insight import build_zone_insight_prompt
 from app.services.analysis import build_analysis
 from app.services.gemini import enrich_with_gemini
 from app.services.geospatial_client import GeospatialServiceError
@@ -157,69 +156,3 @@ def test_gemini_not_configured_uses_deterministic_fallback() -> None:
 def test_request_validation() -> None:
     response = client.post("/api/v1/analyze", json={"city": "", "data_mode": "demo"})
     assert response.status_code == 422
-
-
-def _live_geojson_payload() -> dict:
-    live_feat = feature("zone_001", "Zone 01 · North-West", 39.4, 0.14, 0.36, 18.5, 72.0)
-    live_feat["properties"]["data_source"] = (
-        "USGS/NASA Landsat Collection 2 Level-2 via Microsoft Planetary Computer (LC08_TEST)"
-    )
-    live_feat["properties"]["acquisition_date"] = "2026-10-31T05:25:08Z"
-    live_feat["properties"]["data_quality"] = "observed_l2"
-    live_feat["properties"]["is_synthetic"] = False
-    return {
-        "type": "FeatureCollection",
-        "features": [live_feat],
-        "metadata": {
-            "city": "Delhi",
-            "data_mode": "live",
-            "data_source": live_feat["properties"]["data_source"],
-            "disclaimer": "Satellite-derived land-surface temperature is not air temperature.",
-            "test_area": None,
-        },
-    }
-
-
-def test_demo_narrative_is_explicitly_synthetic() -> None:
-    analysis = build_analysis(geojson_payload(), "Demo City", "demo")
-    assert "synthetic demo data" in analysis.ai.city_summary.lower()
-    assert "for demonstration" in analysis.ai.city_summary.lower()
-    assert all("synthetic demo data" in (z.ai_insight or "").lower() for z in analysis.zones)
-
-
-def test_live_narrative_describes_observed_satellite_data(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def fake_fetch(city: str, data_mode: str, settings=None) -> dict:
-        return _live_geojson_payload()
-
-    monkeypatch.setattr("app.routes.analyze.fetch_geospatial_analysis", fake_fetch)
-
-    response = client.post("/api/v1/analyze", json={"city": "Delhi", "data_mode": "live"})
-    assert response.status_code == 200
-    body = response.json()
-
-    summary = body["ai"]["city_summary"]
-    assert "observed satellite data" in summary.lower()
-    assert "2026-10-31T05:25:08Z" in summary
-    assert "not human-level air temperature" in summary.lower()
-    assert "synthetic" not in summary.lower()
-    assert "demo" not in summary.lower()
-    assert "for demonstration" not in summary.lower()
-
-    zone = body["zones"][0]
-    assert zone["is_synthetic"] is False
-    assert zone["acquisition_date"] == "2026-10-31T05:25:08Z"
-    insight = zone["ai_insight"]
-    assert "observed satellite data" in insight.lower()
-    assert "2026-10-31T05:25:08Z" in insight
-    assert "not human-level air temperature" in insight.lower()
-    assert "synthetic" not in insight.lower()
-    assert "demo" not in insight.lower()
-
-
-def test_gemini_prompt_distinguishes_demo_and_live_modes() -> None:
-    demo_prompt = build_zone_insight_prompt(build_analysis(geojson_payload(), "Demo City", "demo"))
-    assert "synthetic demo data is not satellite-observed" in demo_prompt
-
-    live_prompt = build_zone_insight_prompt(build_analysis(_live_geojson_payload(), "Delhi", "live"))
-    assert "satellite-derived screening estimates" in live_prompt
-    assert "synthetic demo data is not satellite-observed" not in live_prompt

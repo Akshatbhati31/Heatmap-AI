@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import math
 
-import numpy as np
-
 
 def celsius_from_kelvin(kelvin: float) -> float:
     if kelvin < 0:
@@ -52,36 +50,3 @@ def classify_lst(value_c: float) -> str:
     if value_c >= 34:
         return "moderate"
     return "lower"
-
-
-def compute_lst_celsius_array(
-    raw_dn: np.ndarray,
-    valid_mask: np.ndarray,
-    *,
-    scale: float,
-    offset: float,
-    min_valid_c: float = -30.0,
-    max_valid_c: float = 80.0,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Calibrate Landsat thermal DN to Land Surface Temperature (°C).
-
-    Applies product metadata calibration: Kelvin = DN * scale + offset,
-    then Celsius = Kelvin - 273.15. Pixels with DN <= 0, outside valid_mask,
-    or outside [min_valid_c, max_valid_c] are masked as NaN.
-    """
-
-    if scale <= 0:
-        raise ValueError(f"Thermal scale factor must be positive, got {scale}")
-
-    raw_f = raw_dn.astype(np.float32, copy=False)
-    mask = valid_mask & np.isfinite(raw_f) & (raw_f > 0)
-
-    lst_c = np.full(raw_f.shape, np.nan, dtype=np.float32)
-    if np.any(mask):
-        kelvin = raw_f[mask] * np.float32(scale) + np.float32(offset)
-        celsius = kelvin - np.float32(273.15)
-        lst_c[mask] = celsius
-
-    mask &= np.isfinite(lst_c) & (lst_c >= min_valid_c) & (lst_c <= max_valid_c)
-    lst_c[~mask] = np.nan
-    return lst_c, mask
