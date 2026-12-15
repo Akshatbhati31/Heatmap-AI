@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "dataset_id": "delhi-historical-landsat-v1",
+  "study_area": {
+    "id": "delhi-core-v1",
+    "bbox": [77.05, 28.47, 77.32, 28.73],
+    "crs": "EPSG:32643",
+    "rationale": "Bounded Delhi core chosen for diverse urban fabric (dense centre, residential south, industrial west, northern fringe, Yamuna-side east). Subregions are geographic sampling strata only - NOT land-cover classes and not used as labels.",
+    "subregions": [
+      {"id": "delhi-central", "bbox": [77.17, 28.60, 77.25, 28.68], "rationale": "Dense central urban fabric."},
+      {"id": "delhi-south", "bbox": [77.15, 28.50, 77.23, 28.58], "rationale": "Residential south including Hauz Khas area."},
+      {"id": "delhi-west", "bbox": [77.05, 28.62, 77.13, 28.70], "rationale": "Western industrial/commercial edge."},
+      {"id": "delhi-north", "bbox": [77.20, 28.68, 77.32, 28.73], "rationale": "Northern lower-density fringe."},
+      {"id": "delhi-east", "bbox": [77.25, 28.55, 77.32, 28.65], "rationale": "Eastern Yamuna-river-adjacent vegetation/water edge."}
+    ]
+  },
+  "grid": {
+    "crs": "EPSG:32643",
+    "cell_size_m": 100,
+    "origin_note": "Stable Phase 2.6 grid origin: projected study bbox (EPSG:32643) snapped outward to the 100 m grid; computed by scripts via rasterio.warp.transform_bounds with floor/ceil to 100 m and recorded in manifests."
+  },
+  "period": {"start": "2022-01-01", "end": "2026-12-15"},
+  "landsat": {
+    "collection": "landsat-c2-l2",
+    "platforms": ["landsat-8", "landsat-9"],
+    "level": "Collection 2 Level-2",
+    "required_assets": ["lwir11", "red", "nir08", "swir16"],
+    "optional_assets": ["qa_pixel", "qa_radsat", "green", "st_qa"]
+  },
+  "selection": {
+    "target_dates": 16,
+    "max_cloud_cover_pct": 40.0,
+    "heat_months": [4, 5, 6],
+    "min_overlap_fraction": 0.95,
+    "dedupe_by_date": true,
+    "note": "Preliminary cloud screen only; usability is decided by actual study-area QA masks at acquisition. Selection is never by resulting temperature. Clear-sky bias is inherent and documented."
+  },
+  "sentinel2": {
+    "enabled": true,
+    "collection": "sentinel-2-l2a",
+    "match_days": 7,
+    "metadata_only": true,
+    "note": "S2 pairing is recorded as metadata only (signed temporal difference, baseline). Processing always uses same-scene Landsat optical for a consistent baseline/grid."
+  },
+  "quality": {"min_valid_coverage_pct": 50.0},
+  "resources": {
+    "max_scenes": 20,
+    "window_max_dim": 1024,
+    "concurrency": 1,
+    "retries": 3,
+    "backoff_seconds": 2,
+    "stac_timeout_seconds": 30,
+    "disk_budget_mb": 2048,
+    "execution_budget_minutes": 120
+  }
+}

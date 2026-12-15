@@ -50,3 +50,4 @@ test-results/
 # Phase 2.1 acquisition artefacts (manifests are committed; rasters/previews are not)
 geospatial/data/raw/
 geospatial/data/previews/
+geospatial/data/historical/

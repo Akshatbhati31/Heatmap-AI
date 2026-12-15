@@ -1,0 +1,177 @@
+{
+  "config": {
+    "dataset_id": "delhi-historical-landsat-v1",
+    "grid": {
+      "cell_size_m": 100,
+      "crs": "EPSG:32643",
+      "origin_note": "Stable Phase 2.6 grid origin: projected study bbox (EPSG:32643) snapped outward to the 100 m grid; computed by scripts via rasterio.warp.transform_bounds with floor/ceil to 100 m and recorded in manifests."
+    },
+    "landsat": {
+      "collection": "landsat-c2-l2",
+      "level": "Collection 2 Level-2",
+      "optional_assets": [
+        "qa_pixel",
+        "qa_radsat",
+        "green",
+        "st_qa"
+      ],
+      "platforms": [
+        "landsat-8",
+        "landsat-9"
+      ],
+      "required_assets": [
+        "lwir11",
+        "red",
+        "nir08",
+        "swir16"
+      ]
+    },
+    "period": {
+      "end": "2026-12-15",
+      "start": "2022-01-01"
+    },
+    "quality": {
+      "min_valid_coverage_pct": 50.0
+    },
+    "resources": {
+      "backoff_seconds": 2,
+      "concurrency": 1,
+      "disk_budget_mb": 2048,
+      "execution_budget_minutes": 120,
+      "max_scenes": 20,
+      "retries": 3,
+      "stac_timeout_seconds": 30,
+      "window_max_dim": 1024
+    },
+    "schema_version": 1,
+    "selection": {
+      "dedupe_by_date": true,
+      "heat_months": [
+        4,
+        5,
+        6
+      ],
+      "max_cloud_cover_pct": 40.0,
+      "min_overlap_fraction": 0.95,
+      "note": "Preliminary cloud screen only; usability is decided by actual study-area QA masks at acquisition. Selection is never by resulting temperature. Clear-sky bias is inherent and documented.",
+      "target_dates": 16
+    },
+    "sentinel2": {
+      "collection": "sentinel-2-l2a",
+      "enabled": true,
+      "match_days": 7,
+      "metadata_only": true,
+      "note": "S2 pairing is recorded as metadata only (signed temporal difference, baseline). Processing always uses same-scene Landsat optical for a consistent baseline/grid."
+    },
+    "study_area": {
+      "bbox": [
+        77.05,
+        28.47,
+        77.32,
+        28.73
+      ],
+      "crs": "EPSG:32643",
+      "id": "delhi-core-v1",
+      "rationale": "Bounded Delhi core chosen for diverse urban fabric (dense centre, residential south, industrial west, northern fringe, Yamuna-side east). Subregions are geographic sampling strata only - NOT land-cover classes and not used as labels.",
+      "subregions": [
+        {
+          "bbox": [
+            77.17,
+            28.6,
+            77.25,
+            28.68
+          ],
+          "id": "delhi-central",
+          "rationale": "Dense central urban fabric."
+        },
+        {
+          "bbox": [
+            77.15,
+            28.5,
+            77.23,
+            28.58
+          ],
+          "id": "delhi-south",
+          "rationale": "Residential south including Hauz Khas area."
+        },
+        {
+          "bbox": [
+            77.05,
+            28.62,
+            77.13,
+            28.7
+          ],
+          "id": "delhi-west",
+          "rationale": "Western industrial/commercial edge."
+        },
+        {
+          "bbox": [
+            77.2,
+            28.68,
+            77.32,
+            28.73
+          ],
+          "id": "delhi-north",
+          "rationale": "Northern lower-density fringe."
+        },
+        {
+          "bbox": [
+            77.25,
+            28.55,
+            77.32,
+            28.65
+          ],
+          "id": "delhi-east",
+          "rationale": "Eastern Yamuna-river-adjacent vegetation/water edge."
+        }
+      ]
+    }
+  },
+  "counts": {
+    "completed": 2
+  },
+  "dataset_id": "delhi-historical-landsat-v1",
+  "generated_at": "2026-12-15T14:20:29Z",
+  "git_commit": "403c8ec24f10",
+  "period": {
+    "end": "2026-12-15",
+    "start": "2022-01-01"
+  },
+  "resources": {
+    "archive_bytes": 17321067,
+    "elapsed_s": 27.692,
+    "note": "tracemalloc counts Python allocations only; rasterio C reads are largely untracked.",
+    "tracemalloc_peak_bytes_python_only": 60162183
+  },
+  "results": [
+    {
+      "duration_s": 12.85,
+      "scene_id": "LC09_L2SP_147040_20220403_02_T1",
+      "status": "completed"
+    },
+    {
+      "duration_s": 8.183,
+      "scene_id": "LC08_L2SP_146040_20220404_02_T1",
+      "status": "completed"
+    }
+  ],
+  "schema_version": 1,
+  "selection_file": "historical-selected-20261215T141942Z.json",
+  "study_area_projected": {
+    "area_km2": 789.1469852528744,
+    "bbox_projected_m": [
+      700209.6743098891,
+      3150980.5256335526,
+      727144.9749641257,
+      3180278.397425778
+    ],
+    "crs": "EPSG:32643",
+    "grid_cell_m": 100,
+    "grid_origin_m": [
+      700200.0,
+      3180200.0
+    ],
+    "height_m": 29297.871792225633,
+    "width_m": 26935.300654236577
+  }
+}
