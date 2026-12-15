@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     port: int = 8000
 
     geospatial_api_url: str = "http://localhost:8001"
-    geospatial_timeout_seconds: float = 15.0
+    geospatial_timeout_seconds: float = 40.0
 
     gemini_api_key: str = ""
     gemini_model: str = ""
