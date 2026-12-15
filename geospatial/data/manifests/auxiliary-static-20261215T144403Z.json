@@ -1,0 +1,242 @@
+{
+  "config": {
+    "dataset_id": "delhi-auxiliary-v1",
+    "elevation": {
+      "asset_key": "data",
+      "collection": "cop-dem-glo-30",
+      "expected_tiles": [
+        "Copernicus_DSM_COG_10_N28_00_E077_00_DEM"
+      ],
+      "product_note": "Copernicus DEM GLO-30 is a digital surface model (buildings/vegetation included), never bare-earth."
+    },
+    "landcover": {
+      "asset_key": "map",
+      "collection": "esa-worldcover",
+      "expected_item_contains": "2021_v200",
+      "note": "ESA WorldCover 2021 baseline; may not reflect 2022-2026 development. Attribution: ESA WorldCover project.",
+      "year": 2021
+    },
+    "resources": {
+      "backoff_seconds": 2,
+      "disk_budget_mb": 1024,
+      "retries": 3,
+      "timeout_seconds": 30,
+      "window_max_dim": 4096
+    },
+    "schema_version": 1,
+    "study_area": {
+      "bbox": [
+        77.05,
+        28.47,
+        77.32,
+        28.73
+      ],
+      "crs": "EPSG:32643",
+      "id": "delhi-core-v1",
+      "subregions": [
+        {
+          "bbox": [
+            77.17,
+            28.6,
+            77.25,
+            28.68
+          ],
+          "id": "delhi-central"
+        },
+        {
+          "bbox": [
+            77.15,
+            28.5,
+            77.23,
+            28.58
+          ],
+          "id": "delhi-south"
+        },
+        {
+          "bbox": [
+            77.05,
+            28.62,
+            77.13,
+            28.7
+          ],
+          "id": "delhi-west"
+        },
+        {
+          "bbox": [
+            77.2,
+            28.68,
+            77.32,
+            28.73
+          ],
+          "id": "delhi-north"
+        },
+        {
+          "bbox": [
+            77.25,
+            28.55,
+            77.32,
+            28.65
+          ],
+          "id": "delhi-east"
+        }
+      ]
+    },
+    "weather": {
+      "endpoint": "https://archive-api.open-meteo.com/v1/archive",
+      "mandatory_variables": [
+        "temperature_2m",
+        "relative_humidity_2m",
+        "wind_speed_10m",
+        "shortwave_radiation",
+        "precipitation"
+      ],
+      "matching": {
+        "antecedent_windows_hours": [
+          24,
+          72
+        ],
+        "future_info_used": false,
+        "method": "most_recent_hourly_floor",
+        "note": "Matched weather hour is the latest hourly timestamp <= exact Landsat acquisition time (UTC). Antecedent windows end at the matched hour; no post-acquisition weather is used."
+      },
+      "models": "era5",
+      "provider": "open-meteo-archive",
+      "source_resolution_note": "ERA5 via Open-Meteo: ~0.25 degree (~31 km) grid, hourly. Returned grid coordinates/elevation are recorded per query; no undocumented elevation adjustment is applied by this pipeline.",
+      "timezone": "UTC",
+      "variables": [
+        "temperature_2m",
+        "dew_point_2m",
+        "relative_humidity_2m",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "shortwave_radiation",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover"
+      ]
+    }
+  },
+  "dataset_id": "delhi-auxiliary-v1",
+  "elapsed_s": 15.011,
+  "elevation": {
+    "asset_key": "data",
+    "cell_m": 30.0,
+    "collection": "cop-dem-glo-30",
+    "crs": "EPSG:32643",
+    "dataset_id": "delhi-auxiliary-v1",
+    "files": {
+      "aspect": {
+        "bytes": 25843,
+        "file": "aspect.tif",
+        "sha256": "27aaa59d498585375c56f64e3ccc64cf03d10797fab5285dab307a3c0c73dee6"
+      },
+      "elevation": {
+        "bytes": 25836,
+        "file": "elevation.tif",
+        "sha256": "4eb25acd7b13973e5377d81d9272324fcf1e3c1e687fec32cadfb2f41c82108e"
+      },
+      "relief": {
+        "bytes": 25843,
+        "file": "relief.tif",
+        "sha256": "c2d8bdde32bd33d44f67cb154625f60855a2d18c292d101ca6ed6ef770311765"
+      },
+      "slope": {
+        "bytes": 25830,
+        "file": "slope.tif",
+        "sha256": "47107318594a8b81b92e2ae8f31d03d79382a4ca2ddb64fc617efd47d8c8d7d1"
+      }
+    },
+    "generated_at": "2026-12-15T14:43:59Z",
+    "item_datetime": "2021-04-22T00:00:00Z",
+    "max_m": null,
+    "mean_m": null,
+    "min_m": null,
+    "product_note": "Copernicus DEM GLO-30 DSM (surface incl. buildings/vegetation), NOT bare-earth. Vertical datum as published by provider.",
+    "projected_bbox": {
+      "area_km2": 789.1469852528744,
+      "bbox_projected_m": [
+        700209.6743098891,
+        3150980.5256335526,
+        727144.9749641257,
+        3180278.397425778
+      ],
+      "crs": "EPSG:32643",
+      "grid_cell_m": 100,
+      "grid_origin_m": [
+        700200.0,
+        3180200.0
+      ],
+      "height_m": 29297.871792225633,
+      "width_m": 26935.300654236577
+    },
+    "schema_version": 1,
+    "tile_id": "Copernicus_DSM_COG_10_N28_00_E077_00_DEM",
+    "units": "metres",
+    "valid_coverage_pct": 0.0
+  },
+  "generated_at": "2026-12-15T14:44:03Z",
+  "git_commit": "0bb79c77d9fc",
+  "landcover": {
+    "asset_key": "map",
+    "attribution": "ESA WorldCover 2021, ESA WorldCover project (esa-worldcover.org)",
+    "baseline_note": "2021 baseline may not reflect 2022-2026 development; not per-date verified land cover.",
+    "class_fractions_10m": {
+      "10": 0.0,
+      "20": 0.0,
+      "30": 0.0,
+      "40": 0.0,
+      "50": 0.0,
+      "60": 0.0,
+      "80": 0.0,
+      "90": 0.0
+    },
+    "class_pixel_counts_10m": {
+      "10": 0,
+      "20": 0,
+      "30": 0,
+      "40": 0,
+      "50": 0,
+      "60": 0,
+      "80": 0,
+      "90": 0
+    },
+    "classes_present": {
+      "10": "tree_cover",
+      "20": "shrubland",
+      "30": "grassland",
+      "40": "cropland",
+      "50": "built_up",
+      "60": "bare_sparse_vegetation",
+      "80": "permanent_water",
+      "90": "herbaceous_wetland"
+    },
+    "collection": "esa-worldcover",
+    "dataset_id": "delhi-auxiliary-v1",
+    "files": {
+      "fractions_100m": {
+        "bytes": 19551,
+        "file": "landcover-fractions-100m.tif",
+        "sha256": "2f1c26deeb04036641a4cdd58a41143803b6e3e139aeda8c92a697756cd00213"
+      },
+      "landcover_10m": {
+        "bytes": 46806,
+        "file": "landcover-2021.tif",
+        "sha256": "21d07e9390aa9b69fdb4af1da1252159e79cc7e076e0f4c8aed4c070c9dac9df"
+      }
+    },
+    "generated_at": "2026-12-15T14:44:03Z",
+    "grid_100m": {
+      "cell_m": 100,
+      "height": 293,
+      "origin": [
+        700200.0,
+        3180280.0
+      ],
+      "width": 269
+    },
+    "schema_version": 1,
+    "tile_id": "ESA_WorldCover_10m_2021_v200_N27E075",
+    "year": 2021
+  },
+  "schema_version": 1
+}

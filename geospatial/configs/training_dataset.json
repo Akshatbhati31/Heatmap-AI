@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "dataset_id": "delhi-training-v1",
+  "dataset_version": "1.0.0",
+  "canonical_grid": {
+    "crs": "EPSG:32643",
+    "cell_size_m": 100,
+    "boundary_min_fraction": 0.5,
+    "spatial_block_cells": 15,
+    "note": "Origin snapped outward to the 100 m grid from the projected study bbox; deterministic cell ids r{row:03d}c{col:03d}."
+  },
+  "aggregation": {
+    "method": "masked warp-average sums to canonical grid (area-aware)",
+    "thermal_min_coverage": 0.7,
+    "sensitivity_thresholds": [0.5, 0.9],
+    "optical_min_coverage_for_mean": 0.0
+  },
+  "weather": {
+    "assignment": "nearest returned ERA5 coords per scene (haversine)",
+    "temporal_policy": "most-recent-hourly-floor (Phase 2.5); weather ts <= Landsat ts required"
+  },
+  "temporal": {
+    "local_timezone": "Asia/Kolkata (UTC+05:30 fixed, no DST)",
+    "cyclic": "sin/cos of day-of-year with leap-aware denominator (365/366)"
+  },
+  "storage": {
+    "format": "csv.gz",
+    "note": "pyarrow is absent from the geospatial venv (verified Phase 2.6 audit); compressed CSV is the documented Parquet alternative. No environment migration performed."
+  },
+  "resources": {
+    "max_scenes": 16,
+    "disk_budget_mb": 2048
+  }
+}
