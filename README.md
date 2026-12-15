@@ -1,231 +1,362 @@
 # HEATMAP AI
+### Understand the Heat. Engineer the Cool.
 
-**Understand the heat. Engineer the cool.**
+**An AI-powered Urban Heat Island analysis and cooling recommendation platform.**
 
-HEATMAP AI is an urban heat screening and cooling-action prototype built as three
-independent services. It takes synthetic demo geospatial measurements, produces a
-transparent heat-priority score and ranked cooling actions, and presents them in a
-futuristic climate command centre.
+HEATMAP AI helps users understand urban heat patterns, identify potentially vulnerable zones, and explore data-driven cooling interventions through an interactive web platform.
 
-> **Demo honesty**
->
-> - The default dataset is **synthetic and illustrative**, not satellite-observed.
-> - The zones do **not** describe real neighbourhoods.
-> - Land-surface temperature (LST) is **not** air temperature and is not human heat
->   exposure.
-> - Scoring is a **rule-based baseline**, not a trained Random Forest or other
->   supervised model.
-> - Costs, guaranteed cooling outcomes, implementation complexity and land
->   availability are **not** estimated.
-> - Gemini is optional. The analysis always works with deterministic explanations.
+It combines geospatial environmental indicators, transparent rule-based risk scoring, and AI-assisted explanations to make urban heat analysis more accessible and actionable.
 
 ---
 
-## Services
+## 1. The Problem
 
-| Module | Directory | Port | Responsibility |
-| --- | --- | --- | --- |
-| Frontend | `frontend/` | `5173` | React/Vite command centre, maps, charts, planner |
-| ML & AI | `ml-ai/` | `8000` | Public analysis API, scoring, drivers, actions, optional Gemini |
-| Geospatial | `geospatial/` | `8001` | Synthetic demo GeoJSON provider and future live-data seam |
+Urban areas often experience higher temperatures than their surrounding rural environments due to dense construction, reduced vegetation, and heat-absorbing surfaces.
 
-Call direction is strictly one-way:
+Understanding these patterns and identifying where cooling interventions may be useful requires environmental data, spatial analysis, and actionable insights.
+
+HEATMAP AI aims to bring these capabilities together in one platform.
+
+## 2. Our Solution
+
+HEATMAP AI provides an integrated workflow to:
+
+- Analyze environmental indicators associated with urban heat.
+- Identify and classify potentially high-risk zones.
+- Visualize spatial environmental information.
+- Rank potential cooling interventions.
+- Generate understandable explanations and recommendations.
+- Present findings through an interactive dashboard.
+
+## 3. Key Features
+
+- **Geospatial Analysis:** Processes environmental measurements and returns spatial data in GeoJSON format.
+- **Urban Heat Risk Assessment:** Uses transparent rule-based scoring to classify heat-related risk.
+- **Environmental Indicators:** Supports Land Surface Temperature (LST), Normalized Difference Vegetation Index (NDVI), and Normalized Difference Built-up Index (NDBI).
+- **Cooling Recommendations:** Ranks candidate cooling interventions based on environmental measurements.
+- **AI-Assisted Explanations:** Supports optional Gemini-powered explanations.
+- **Deterministic Fallback:** Maintains recommendation functionality when Gemini is unavailable.
+- **Interactive Frontend:** Provides a centralized interface for exploring analysis results.
+
+## 4. System Architecture
+
+HEATMAP AI uses a modular three-service architecture.
 
 ```text
-Browser (:5173) → ML & AI API (:8000) → Geospatial API (:8001)
+                 USER
+                   |
+                   v
+        +----------------------+
+        |    React + Vite      |
+        |      Frontend        |
+        |       Vercel         |
+        +----------------------+
+                   |
+                   v
+        +----------------------+
+        |      ML & AI API     |
+        |       FastAPI        |
+        |       Render         |
+        +----------------------+
+                   |
+                   v
+        +----------------------+
+        |   Geospatial API     |
+        |       FastAPI        |
+        |       Render         |
+        +----------------------+
+                   |
+                   v
+        +----------------------+
+        | Environmental Data   |
+        | Processing & GeoJSON|
+        +----------------------+
 ```
 
-The frontend never calls the geospatial service. The geospatial service never calls
-upstream application services. There are no circular dependencies.
+### Service responsibilities
 
----
+| Service | Responsibility | Technology |
+|---|---|---|
+| Frontend | User interface and visualization | React, Vite |
+| ML & AI | Risk scoring and recommendations | Python, FastAPI |
+| Geospatial | Environmental data processing | Python, FastAPI |
 
-## Quick start (Windows PowerShell)
+## 5. Technology Stack
 
-Prerequisites: **Node.js 22.12+** (Vite 8) and **Python 3.12**.
+**Frontend**
+- React
+- Vite
+- Tailwind CSS
 
-### 1. Geospatial service
+**Backend**
+- Python
+- FastAPI
+- Uvicorn
+- Pydantic
 
-```powershell
+**Geospatial Processing**
+- NumPy
+- Pandas
+- Shapely
+- GeoJSON
+
+**AI Integration**
+- Google Gemini API (optional)
+- Rule-based scoring
+- Deterministic recommendation fallback
+
+**Deployment**
+- Vercel
+- Render
+- GitHub
+
+## 6. Repository Structure
+
+```text
+Heatmap-AI/
+│
+├── frontend/
+│   └── React + Vite application
+│
+├── geospatial/
+│   ├── app/
+│   │   ├── core/
+│   │   ├── data/
+│   │   ├── routes/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── main.py
+│   ├── tests/
+│   └── requirements.txt
+│
+├── ml-ai/
+│   ├── app/
+│   │   ├── core/
+│   │   ├── prompts/
+│   │   ├── routes/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── main.py
+│   ├── tests/
+│   ├── requirements.txt
+│   └── .env.example
+│
+├── API_CONTRACT.md
+├── README.md
+└── .gitignore
+```
+
+## 7. Live Deployment
+
+| Component | Deployment |
+|---|---|
+| Web Application | https://heatmap-ai-beta.vercel.app |
+| ML & AI API | https://heatmap-ml-ai.onrender.com |
+| Geospatial API | https://heatmap-geospatial.onrender.com |
+
+### API Documentation
+
+- [ML & AI API Documentation](https://heatmap-ml-ai.onrender.com/docs)
+- [Geospatial API Documentation](https://heatmap-geospatial.onrender.com/docs)
+
+### Health Checks
+
+- [ML & AI Health](https://heatmap-ml-ai.onrender.com/health)
+- [Geospatial Health](https://heatmap-geospatial.onrender.com/health)
+
+## 8. Local Development Setup
+
+### Prerequisites
+
+- Python 3.10 or newer
+- Node.js and npm
+- Git
+
+### Clone the repository
+
+```bash
+git clone https://github.com/Akshatbhati31/Heatmap-AI.git
+
+cd Heatmap-AI
+```
+
+### A. Start the Geospatial Backend
+
+```bash
 cd geospatial
-python -m venv venv
-venv\Scripts\activate
+
 pip install -r requirements.txt
-copy .env.example .env
-uvicorn app.main:app --reload --port 8001
+
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
 ```
 
-### 2. ML & AI service
+Geospatial API:
 
-Open a second terminal:
+```text
+http://localhost:8001
+```
 
-```powershell
+Documentation:
+
+```text
+http://localhost:8001/docs
+```
+
+### B. Start the ML & AI Backend
+
+Open another terminal:
+
+```bash
 cd ml-ai
-python -m venv venv
-venv\Scripts\activate
+
 pip install -r requirements.txt
-copy .env.example .env
-uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. Frontend
+Create a `.env` file inside `ml-ai/`:
 
-Open a third terminal:
+```env
+GEOSPATIAL_API_URL=http://localhost:8001
+GEMINI_API_KEY=
+GEMINI_MODEL=
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
 
-```powershell
+Start the service:
+
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+ML & AI API:
+
+```text
+http://localhost:8000
+```
+
+Documentation:
+
+```text
+http://localhost:8000/docs
+```
+
+### C. Start the Frontend
+
+Open another terminal:
+
+```bash
 cd frontend
+
 npm install
-copy .env.example .env
+```
+
+Create a `.env` file:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000
+```
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
 
-Open <http://localhost:5173>.
-
-macOS/Linux equivalents: use `python3`, `source venv/bin/activate` and
-`cp .env.example .env`.
-
-### One-command Docker option
-
-```bash
-docker compose up --build
-```
-
-Then open <http://localhost:5173>. Docker Compose wires the internal
-`GEOSPATIAL_API_URL` automatically.
-
----
-
-## Environment variables
-
-### Frontend — `frontend/.env`
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:8000` | ML & AI public API base URL |
-
-### ML & AI — `ml-ai/.env`
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `HOST` | `0.0.0.0` | Bind host |
-| `PORT` | `8000` | Service port |
-| `GEOSPATIAL_API_URL` | `http://localhost:8001` | Internal geospatial base URL |
-| `GEMINI_API_KEY` | empty | Optional server-side Gemini key |
-| `GEMINI_MODEL` | empty | Gemini model; key **and** model are required |
-| `GEOSPATIAL_TIMEOUT_SECONDS` | `15` | Upstream timeout |
-| `GEMINI_TIMEOUT_SECONDS` | `25` | Gemini timeout |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed browser origins |
-
-### Geospatial — `geospatial/.env`
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `HOST` | `0.0.0.0` | Bind host |
-| `PORT` | `8001` | Service port |
-| `DATA_MODE` | `demo` | `demo` only in this milestone |
-| `DEMO_CITY` | `Demo City` | Demo label |
-| `DEMO_DATA_FILE` | `app/data/demo_zones.json` | Synthetic dataset path |
-| `DEMO_CENTER_LAT` | unset | Optional demo-grid latitude override |
-| `DEMO_CENTER_LON` | unset | Optional demo-grid longitude override |
-
-Never expose `GEMINI_API_KEY` to the browser. It is read only by the ML & AI
-service.
-
----
-
-## Demo flow
-
-1. Landing page → **Run demo analysis**.
-2. The frontend calls `POST http://localhost:8000/api/v1/analyze` with
-   `{ "city": "Demo City", "data_mode": "demo" }`.
-3. ML & AI calls `POST http://localhost:8001/internal/v1/geospatial/analyze`.
-4. Geospatial returns six synthetic beveled-rectangle polygons with LST, NDVI,
-   NDBI, vegetation and built-up percentages.
-5. ML & AI applies the published weights, derives threshold drivers and ranks up
-   to four cooling actions per zone.
-6. Optional Gemini writes narrative explanations only. Scores and actions stay
-   deterministic.
-7. The frontend renders summary cards, a thermal map, rankings, zone dossiers,
-   charts and the cooling-action planner.
-
-Expected demo result: six zones, two critical hotspots, a top priority score of 88
-and an overall priority around 58 (moderate).
-
----
-
-## Screens
-
-| Route | Screen | Purpose |
-| --- | --- | --- |
-| `/` | Landing | Product framing, demo entry point, architecture overview |
-| `/dashboard` | Analytics dashboard | Summary KPIs, thermal map, rankings, zone panel, charts |
-| `/analysis/:zoneId` | Neighbourhood analysis | Full zone dossier: metrics, drivers, actions, lineage |
-| `/planner` | Cooling action planner | Filter, shortlist and export candidate actions |
-| `/methodology` | Methodology / About | Metric definitions, weights, thresholds, limitations |
-
-## Tests
-
-```powershell
-geospatial\venv\Scripts\python -m pytest geospatial -q
-ml-ai\venv\Scripts\python -m pytest ml-ai -q
-cd frontend
-npm test
-npm run build
-```
-
-Backend suites report **4 passed** (geospatial) and **11 passed** (ML & AI).
-Frontend **8** utility/contract tests run with Node's built-in test runner. The
-production build and a browser QA pass are the end-to-end verification gates; there
-is no component or browser-automation suite yet.
-
----
-
-## Repository layout
+The frontend will normally be available at:
 
 ```text
-HeatMap_AI/
-├─ API_CONTRACT.md               # Single source of truth for HTTP shapes
-├─ README.md                     # This file
-├─ docker-compose.yml            # Optional three-service stack
-├─ .env.example                  # Compose-level overrides
-├─ docs/
-│  └─ PROJECT_ARCHITECTURE.md    # Architecture, data flow, extension points
-├─ frontend/                     # React 18 + Vite 8 + Tailwind + Leaflet + Recharts
-├─ ml-ai/                        # FastAPI | public analysis API | :8000
-└─ geospatial/                   # FastAPI | synthetic GeoJSON provider | :8001
+http://localhost:5173
 ```
 
-Generated folders not committed: `frontend/node_modules`, `frontend/dist`,
-`geospatial/venv`, `ml-ai/venv`, `__pycache__`, `.pytest_cache`.
+## 9. Environment Variables
+
+### ML & AI Backend
+
+| Variable | Description | Required |
+|---|---|---|
+| `GEOSPATIAL_API_URL` | Geospatial backend URL | Yes |
+| `GEMINI_API_KEY` | Gemini API authentication key | No |
+| `GEMINI_MODEL` | Gemini model identifier | No |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins | Yes for deployed frontend |
+
+### Frontend
+
+| Variable | Description |
+|---|---|
+| `VITE_API_BASE_URL` | Base URL of the ML & AI API |
+
+Never commit actual API keys or secrets to GitHub.
+
+## 10. Data Methodology and Limitations
+
+HEATMAP AI distinguishes between environmental indicators, analytical outputs, and observed measurements.
+
+- **LST:** Land Surface Temperature, representing the temperature of the land surface rather than directly measuring human-level air temperature.
+- **NDVI:** Normalized Difference Vegetation Index, an indicator associated with vegetation.
+- **NDBI:** Normalized Difference Built-up Index, an indicator associated with built-up surfaces.
+
+### Demo Data Transparency
+
+The currently deployed geospatial service supports a synthetic demonstration dataset.
+
+Synthetic measurements must not be interpreted as actual satellite observations or verified real-world temperature measurements.
+
+Live satellite data providers are not currently configured in the deployed demonstration environment.
+
+### Risk Assessment
+
+The ML & AI service uses transparent rule-based scoring rather than claiming to use a trained predictive model without validated training data.
+
+Gemini-powered explanations are optional. When Gemini is not configured, deterministic fallback functionality remains available.
+
+Cooling recommendations should be interpreted as analytical suggestions, not guaranteed temperature reductions or validated financial estimates.
+
+## 11. Deployment Architecture
+
+The application is deployed as three independent services:
+
+1. **Frontend:** Vercel, with `frontend/` as its root directory.
+2. **ML & AI Backend:** Render, with `ml-ai/` as its root directory.
+3. **Geospatial Backend:** Render, with `geospatial/` as its root directory.
+
+The frontend communicates with the ML & AI service, which communicates with the Geospatial service.
+
+For production deployment, configure the frontend's actual domain in `CORS_ORIGINS`.
+
+Render free-tier services may sleep after inactivity, which can cause slower initial responses.
+
+## 12. Future Scope
+
+Potential future improvements include:
+
+- Integration with real satellite-derived environmental datasets.
+- Historical and temporal urban heat analysis.
+- More detailed spatial risk mapping.
+- Validation against ground-based temperature observations.
+- Improved cooling intervention prioritization.
+- Enhanced AI-assisted explanations.
+- Additional cities and geographic coverage.
+
+These are potential extensions and should not be considered completed features unless implemented and verified.
+
+## 13. Contributing
+
+Contributions are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Implement and test your changes.
+4. Submit a pull request describing the changes.
+
+Keep service boundaries and the shared API contract consistent when modifying the architecture.
+
+## 14. Team
+
+**Project:** HEATMAP AI
+
+**Tagline:** Understand the Heat. Engineer the Cool.
+
+Developed as a collaborative hackathon project.
 
 ---
 
-## Documentation
-
-- [`API_CONTRACT.md`](API_CONTRACT.md) — request/response schemas, errors, scoring
-  contract, AI status semantics.
-- [`docs/PROJECT_ARCHITECTURE.md`](docs/PROJECT_ARCHITECTURE.md) — service
-  boundaries, data flow, module ownership, extension plan.
-- [`frontend/README.md`](frontend/README.md) — frontend setup and structure.
-- [`ml-ai/README.md`](ml-ai/README.md) — scoring, Gemini and ML service details.
-- [`geospatial/README.md`](geospatial/README.md) — demo dataset and provider seam.
-
----
-
-## Known gaps / next work
-
-1. **Live satellite provider.** The geospatial provider interface exists, but no
-   live dataset, acquisition dates, cloud masking or quality flags are implemented.
-2. **Trained model.** No labelled dataset is included. The rule-based score must
-   remain the fallback before any model is introduced and evaluated.
-3. **Exposure and vulnerability.** The demo has no population, age, health or
-   deprivation layers, so it cannot rank human heat risk.
-4. **Cooling outcomes.** No cost, water demand, land availability, maintenance or
-   measured cooling reduction is estimated.
-5. **Persistence.** Analyses and planner shortlists are not stored in a database.
-   The shortlist lives in browser `localStorage`.
-6. **Auth / rate limiting.** No authentication, tenant model or API rate limiting.
-7. **Component / browser tests.** Utility and contract tests exist, but there is no
-   automated component or end-to-end browser suite.
-8. **Basemap dependency.** The map uses OpenStreetMap tiles and needs network
-   access; the rest of the UI works without it.
+*HEATMAP AI — Turning environmental data into actionable urban cooling insights.*
