@@ -465,3 +465,24 @@ def test_memory_diagnostic_helper_and_lifecycle_logs(
     first_infer_logs = [msg for msg in diag_logs if "stage=after_first_inference" in msg]
     assert len(first_infer_logs) == 1
     assert all(secret_token not in msg for msg in diag_logs)
+
+
+def test_startup_memory_diagnostics_emitted_when_shadow_disabled(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Regression: startup [MEMORY_DIAGNOSTIC] logs must emit at INFO even when SHADOW_ML_ENABLED=false."""
+    import app.main as app_main
+
+    app_logger = logging.getLogger("app")
+    assert app_logger.getEffectiveLevel() <= logging.INFO
+
+    svc = ShadowMLService()
+    app.state.shadow_ml = svc
+
+    with caplog.at_level(logging.INFO, logger="app.services.shadow_ml"):
+        with TestClient(app_main.app) as client:
+            assert client.get("/health").status_code == 200
+
+    diag_logs = [rec.getMessage() for rec in caplog.records if "[MEMORY_DIAGNOSTIC]" in rec.getMessage()]
+    assert any("stage=before_shadow_init" in msg and "model=none" in msg for msg in diag_logs)
+    assert any("stage=after_shadow_init" in msg and "model=none" in msg for msg in diag_logs)
