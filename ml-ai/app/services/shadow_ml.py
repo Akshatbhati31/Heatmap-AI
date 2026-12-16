@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -68,14 +69,58 @@ def _infer_model_type(pipeline: Any, meta: dict[str, Any] | None) -> str:
     return type(pipeline).__name__
 
 
+def get_process_rss_mb(proc_status_path: Path = Path("/proc/self/status")) -> float | None:
+    """Return current process RSS in MB, preferring Linux /proc/self/status (VmRSS)."""
+    try:
+        if proc_status_path.exists():
+            for line in proc_status_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.startswith("VmRSS:"):
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        return round(int(parts[1]) / 1024.0, 2)
+    except OSError:
+        pass
+    except ValueError:
+        pass
+
+    try:
+        import psutil  # type: ignore[import-not-found]
+
+        rss_bytes = psutil.Process(os.getpid()).memory_info().rss
+        return round(rss_bytes / (1024.0 * 1024.0), 2)
+    except Exception:  # noqa: BLE001 - diagnostic helper must never fail service
+        return None
+
+
+def log_memory_diagnostic(
+    stage: str,
+    *,
+    model_identifier: str | None = None,
+    rss_mb: float | None = None,
+) -> float | None:
+    """Log safe process RSS memory diagnostic without exposing secrets or env vars."""
+    rss = get_process_rss_mb() if rss_mb is None else rss_mb
+    rss_label = f"{rss:.2f}" if rss is not None else "unavailable"
+    logger.info(
+        "[MEMORY_DIAGNOSTIC] stage=%s rss_mb=%s model=%s",
+        stage,
+        rss_label,
+        model_identifier or "none",
+    )
+    return rss
+
+
 class ShadowMLService:
     """Manages startup loading and isolated inference for experimental shadow models."""
 
     def __init__(self) -> None:
         self.state = ShadowModelState()
+        self._first_inference_logged = False
 
     def initialize(self, settings: Settings) -> None:
         """Load experimental artifact once at startup if SHADOW_ML_ENABLED=true."""
+        self._first_inference_logged = False
+        log_memory_diagnostic("before_shadow_init")
         token = (settings.shadow_api_token or "").strip() or None
         if not settings.shadow_ml_enabled:
             self.state = ShadowModelState(
@@ -84,6 +129,7 @@ class ShadowMLService:
                 expected_token=token,
                 unavailable_reason="Shadow ML is disabled (SHADOW_ML_ENABLED=false).",
             )
+            log_memory_diagnostic("after_shadow_init")
             return
 
         raw_path = Path(settings.shadow_model_path)
@@ -162,6 +208,7 @@ class ShadowMLService:
                 expected_token=token,
                 unavailable_reason="Experimental LST model artifact is unavailable or invalid.",
             )
+        log_memory_diagnostic("after_shadow_init", model_identifier=self.state.model_identifier)
 
     def health(self) -> ShadowHealthResponse:
         return ShadowHealthResponse(
@@ -237,6 +284,12 @@ class ShadowMLService:
             )
 
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        if not self._first_inference_logged:
+            self._first_inference_logged = True
+            log_memory_diagnostic(
+                "after_first_inference",
+                model_identifier=self.state.model_identifier,
+            )
         logger.info(
             "shadow_lst_estimate status=ok model=%s zones=%d latency_ms=%.2f",
             self.state.model_version,

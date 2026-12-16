@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 
 import joblib
@@ -11,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import app
 from app.services.meteorological_features import MET_FEATURE_NAMES
-from app.services.shadow_ml import ShadowMLService
+from app.services.shadow_ml import ShadowMLService, get_process_rss_mb
 
 
 EXPECTED_27_FEATURES = [
@@ -417,3 +418,50 @@ def test_shadow_render_deployment_configs() -> None:
     assert "models/experimental/delhi_lst_v1/D_surface_era5_xgb.joblib" in render_yaml
     assert "SHADOW_API_TOKEN" in render_yaml
     assert "sync: false" in render_yaml
+
+
+def test_memory_diagnostic_helper_and_lifecycle_logs(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # 1. Linux /proc/self/status VmRSS parsing
+    fake_proc = tmp_path / "proc_status"
+    fake_proc.write_text("Name:\tuvicorn\nVmRSS:\t  307200 kB\nThreads:\t1\n", encoding="utf-8")
+    assert get_process_rss_mb(fake_proc) == 300.0
+
+    # 2. Safe fallback when /proc/self/status does not exist
+    fallback_rss = get_process_rss_mb(tmp_path / "missing_proc_status")
+    assert fallback_rss is None or (isinstance(fallback_rss, float) and fallback_rss > 0.0)
+
+    # 3. Lifecycle logging: before_shadow_init, after_shadow_init, and single after_first_inference
+    art_path = tmp_path / "mock_model.joblib"
+    joblib.dump(
+        {
+            "model_version": "mock_v1",
+            "pipeline": _MockOrderCheckingModel(),
+            "feature_names": EXPECTED_27_FEATURES,
+        },
+        art_path,
+    )
+    secret_token = "super-secret-shadow-token-123"
+    svc = ShadowMLService()
+
+    with caplog.at_level(logging.INFO, logger="app.services.shadow_ml"):
+        svc.initialize(
+            Settings(
+                shadow_ml_enabled=True,
+                shadow_api_token=secret_token,
+                shadow_model_path=str(art_path),
+            )
+        )
+        app.state.shadow_ml = svc
+        client = TestClient(app)
+        headers = {"Authorization": f"Bearer {secret_token}"}
+        assert client.post("/api/v1/shadow/lst-estimate", json=_valid_lst_payload(), headers=headers).status_code == 200
+        assert client.post("/api/v1/shadow/lst-estimate", json=_valid_lst_payload(), headers=headers).status_code == 200
+
+    diag_logs = [rec.getMessage() for rec in caplog.records if "[MEMORY_DIAGNOSTIC]" in rec.getMessage()]
+    assert any("stage=before_shadow_init" in msg for msg in diag_logs)
+    assert any("stage=after_shadow_init" in msg and "model=mock_model" in msg for msg in diag_logs)
+    first_infer_logs = [msg for msg in diag_logs if "stage=after_first_inference" in msg]
+    assert len(first_infer_logs) == 1
+    assert all(secret_token not in msg for msg in diag_logs)
