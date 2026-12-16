@@ -486,3 +486,70 @@ def test_startup_memory_diagnostics_emitted_when_shadow_disabled(
     diag_logs = [rec.getMessage() for rec in caplog.records if "[MEMORY_DIAGNOSTIC]" in rec.getMessage()]
     assert any("stage=before_shadow_init" in msg and "model=none" in msg for msg in diag_logs)
     assert any("stage=after_shadow_init" in msg and "model=none" in msg for msg in diag_logs)
+
+
+def test_shadow_heat_risk_uncertainty_propagation_endpoint(tmp_path: Path) -> None:
+    svc = ShadowMLService()
+    svc.initialize(
+        Settings(
+            shadow_ml_enabled=True,
+            shadow_api_token="heat-risk-unc-token",
+            shadow_model_path=str(tmp_path / "none.joblib"),
+        )
+    )
+    app.state.shadow_ml = svc
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer heat-risk-unc-token"}
+
+    # 1. Backward compatible when uncertainty omitted
+    r_compat = client.post("/api/v1/shadow/heat-risk", json=_valid_heat_risk_payload(), headers=headers)
+    assert r_compat.status_code == 200
+    p_compat = r_compat.json()["results"][0]["urban_heat_vulnerability_proxy"]
+    assert p_compat["uncertainty_propagated"] is False
+    assert p_compat["classification_stability"] is None
+
+    # 2. Valid model_estimated + interval -> propagated bounds & population_exposure still unavailable
+    valid_unc_payload = {
+        "zones": [
+            {
+                "zone_id": "delhi_1km_r010_c010",
+                "land_surface_temp_c": 36.0,
+                "ndvi": 0.25,
+                "ndbi": 0.12,
+                "vegetation_pct": 35.0,
+                "built_up_pct": 48.0,
+                "lst_source": "model_estimated",
+                "lst_uncertainty_90_interval_c": [30.0, 44.0],
+            }
+        ]
+    }
+    r_unc = client.post("/api/v1/shadow/heat-risk", json=valid_unc_payload, headers=headers)
+    assert r_unc.status_code == 200
+    z0 = r_unc.json()["results"][0]
+    p_unc = z0["urban_heat_vulnerability_proxy"]
+    assert p_unc["uncertainty_propagated"] is True
+    assert p_unc["score_lower_90"] < p_unc["score"] < p_unc["score_upper_90"]
+    assert p_unc["classification_stability"] == "threshold_sensitive"
+    assert z0["population_exposure"]["status"] == "unavailable"
+
+    # 3. observed_satellite with model uncertainty interval -> 422
+    obs_bad = {
+        "zones": [
+            {
+                **valid_unc_payload["zones"][0],
+                "lst_source": "observed_satellite",
+            }
+        ]
+    }
+    assert client.post("/api/v1/shadow/heat-risk", json=obs_bad, headers=headers).status_code == 422
+
+    # 4. Inverted / non-containing interval -> 422
+    inv_bad = {
+        "zones": [
+            {
+                **valid_unc_payload["zones"][0],
+                "lst_uncertainty_90_interval_c": [40.0, 44.0],
+            }
+        ]
+    }
+    assert client.post("/api/v1/shadow/heat-risk", json=inv_bad, headers=headers).status_code == 422

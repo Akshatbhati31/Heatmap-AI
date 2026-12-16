@@ -72,11 +72,37 @@ class HeatRiskConfig:
     missing_policy: Literal["raise", "flag_incomplete"] = "raise"
 
 
+def _score_components(
+    avail_components: Mapping[str, float],
+    weights: Mapping[str, float],
+) -> tuple[dict[str, float], float | None, str, str | None]:
+    """Normalize available components and compute weighted score + risk band."""
+    if len(avail_components) == len(weights):
+        comp_scores = {
+            k: _normalize(float(v), *NORMALIZATION_RANGES[k]) * 100.0
+            for k, v in avail_components.items()
+        }
+        proxy_score = round(sum(weights[k] * comp_scores[k] for k in weights), 2)
+        return comp_scores, proxy_score, "complete", _risk_band(proxy_score)
+    if len(avail_components) >= 3:
+        avail_w = sum(weights[k] for k in avail_components)
+        comp_scores = {
+            k: _normalize(float(v), *NORMALIZATION_RANGES[k]) * 100.0
+            for k, v in avail_components.items()
+        }
+        proxy_score = round(
+            sum((weights[k] / avail_w) * comp_scores[k] for k in avail_components), 2
+        )
+        return comp_scores, proxy_score, "partial_missing", _risk_band(proxy_score)
+    return {}, None, "incomplete", None
+
+
 def assess_zone_heat_risk(
     record: Mapping[str, Any],
     *,
     scene_mean_lst_c: float | None = None,
     lst_source: Literal["observed_satellite", "model_estimated"] = "observed_satellite",
+    lst_uncertainty_90_interval_c: Sequence[float] | None = None,
     config: HeatRiskConfig | None = None,
 ) -> dict[str, Any]:
     """Compute distinct Surface Heat Intensity, Vulnerability Proxy, and Exposure."""
@@ -150,29 +176,58 @@ def assess_zone_heat_risk(
     }
     avail_components = {k: v for k, v in component_raw.items() if v is not None}
 
-    if len(avail_components) == len(weights):
-        comp_scores = {
-            k: _normalize(float(v), *NORMALIZATION_RANGES[k]) * 100.0
-            for k, v in avail_components.items()
-        }
-        proxy_score = round(sum(weights[k] * comp_scores[k] for k in weights), 2)
-        proxy_status = "complete"
-        proxy_level: str | None = _risk_band(proxy_score)
-    elif len(avail_components) >= 3:
-        # Re-weight strictly over available components and flag as partial_missing
-        avail_w = sum(weights[k] for k in avail_components)
-        comp_scores = {
-            k: _normalize(float(v), *NORMALIZATION_RANGES[k]) * 100.0
-            for k, v in avail_components.items()
-        }
-        proxy_score = round(sum((weights[k] / avail_w) * comp_scores[k] for k in avail_components), 2)
-        proxy_status = "partial_missing"
-        proxy_level = _risk_band(proxy_score)
-    else:
-        comp_scores = {}
-        proxy_score = None
-        proxy_status = "incomplete"
-        proxy_level = None
+    comp_scores, proxy_score, proxy_status, proxy_level = _score_components(
+        avail_components, weights
+    )
+
+    # Optional propagation of caller-supplied 90% LST uncertainty interval
+    uncertainty_propagated = False
+    validated_interval: list[float] | None = None
+    score_lower_90: float | None = None
+    score_upper_90: float | None = None
+    level_lower_90: str | None = None
+    level_upper_90: str | None = None
+    classification_stability: Literal["stable", "threshold_sensitive"] | None = None
+
+    if lst_uncertainty_90_interval_c is not None:
+        if lst_source != "model_estimated":
+            raise HeatRiskValidationError(
+                f"Zone '{zone_id}': model-estimated LST uncertainty interval is not allowed for lst_source='{lst_source}'."
+            )
+        if not _is_finite(lst):
+            raise HeatRiskValidationError(
+                f"Zone '{zone_id}': cannot propagate LST uncertainty when land_surface_temp_c is missing."
+            )
+        if len(lst_uncertainty_90_interval_c) != 2:
+            raise HeatRiskValidationError(
+                f"Zone '{zone_id}': lst_uncertainty_90_interval_c must contain exactly 2 bounds."
+            )
+        lo_raw, hi_raw = lst_uncertainty_90_interval_c[0], lst_uncertainty_90_interval_c[1]
+        if not (_is_finite(lo_raw) and _is_finite(hi_raw)):
+            raise HeatRiskValidationError(
+                f"Zone '{zone_id}': lst_uncertainty_90_interval_c bounds must be finite."
+            )
+        lo_f, hi_f = float(lo_raw), float(hi_raw)
+        if not (-30.0 <= lo_f <= 80.0 and -30.0 <= hi_f <= 80.0):
+            raise HeatRiskValidationError(
+                f"Zone '{zone_id}': lst_uncertainty_90_interval_c bounds out of [-30, 80]°C."
+            )
+        if not (lo_f <= float(lst) <= hi_f):
+            raise HeatRiskValidationError(
+                f"Zone '{zone_id}': lst_uncertainty_90_interval_c must satisfy lower <= land_surface_temp_c <= upper."
+            )
+        if proxy_status in ("complete", "partial_missing"):
+            _, score_lower_90, _, level_lower_90 = _score_components(
+                {**avail_components, "surface_heat_intensity": lo_f}, weights
+            )
+            _, score_upper_90, _, level_upper_90 = _score_components(
+                {**avail_components, "surface_heat_intensity": hi_f}, weights
+            )
+            validated_interval = [round(lo_f, 3), round(hi_f, 3)]
+            uncertainty_propagated = True
+            classification_stability = (
+                "stable" if level_lower_90 == level_upper_90 else "threshold_sensitive"
+            )
 
     # C. Population Exposure (only when reliable population data is explicitly provided)
     pop_density = record.get("population_density_per_km2")
@@ -211,6 +266,17 @@ def assess_zone_heat_risk(
             "level": proxy_level,
             "component_scores": {k: round(v, 2) for k, v in comp_scores.items()},
             "weights": weights,
+            "uncertainty_propagated": uncertainty_propagated,
+            "lst_uncertainty_90_interval_c": validated_interval,
+            "score_lower_90": score_lower_90,
+            "score_upper_90": score_upper_90,
+            "level_lower_90": level_lower_90,
+            "level_upper_90": level_upper_90,
+            "classification_stability": classification_stability,
+            "uncertainty_note": (
+                "Propagated bounds from caller-supplied LST interval using fixed land-cover inputs; "
+                "not an independently calibrated human-risk confidence interval."
+            ),
         },
         "population_exposure": population_exposure,
     }

@@ -127,6 +127,7 @@ async def shadow_heat_risk(
                 z.model_dump(),
                 scene_mean_lst_c=z.scene_mean_lst_c,
                 lst_source=z.lst_source,
+                lst_uncertainty_90_interval_c=z.lst_uncertainty_90_interval_c,
             )
             for z in payload.zones
         ]
