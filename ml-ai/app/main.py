@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import sys
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -13,6 +15,17 @@ from app.routes.analyze import router as analyze_router
 from app.routes.health import router as health_router
 from app.routes.shadow import router as shadow_router
 from app.services.shadow_ml import ShadowMLService
+
+# Ensure application INFO logs (including [MEMORY_DIAGNOSTIC]) are emitted under
+# Uvicorn, whose default LOGGING_CONFIG only configures uvicorn.* loggers and leaves
+# the root logger at WARNING with no handlers.
+_app_logger = logging.getLogger("app")
+if _app_logger.level == logging.NOTSET or _app_logger.level > logging.INFO:
+    _app_logger.setLevel(logging.INFO)
+if not _app_logger.handlers and not logging.getLogger().handlers:
+    _handler = logging.StreamHandler(sys.stdout)
+    _handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s - %(message)s"))
+    _app_logger.addHandler(_handler)
 
 settings = get_settings()
 
