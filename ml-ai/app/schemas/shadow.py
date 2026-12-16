@@ -6,6 +6,7 @@ contract remains completely unchanged.
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from typing import Any, Literal
 
@@ -114,6 +115,11 @@ class ShadowHeatRiskZoneInput(BaseModel):
     built_up_pct: float = Field(ge=0.0, le=100.0)
     scene_mean_lst_c: float | None = Field(default=None, ge=-30.0, le=80.0)
     lst_source: Literal["observed_satellite", "model_estimated"] = "observed_satellite"
+    lst_uncertainty_90_interval_c: list[float] | None = Field(
+        default=None,
+        min_length=2,
+        max_length=2,
+    )
     population_density_per_km2: float | None = Field(default=None, ge=0.0)
     population_data_source: str | None = Field(default=None, max_length=120)
 
@@ -121,6 +127,20 @@ class ShadowHeatRiskZoneInput(BaseModel):
     def check_cover_sum(self) -> "ShadowHeatRiskZoneInput":
         if self.vegetation_pct + self.built_up_pct > 100.0 + 1e-6:
             raise ValueError("vegetation_pct + built_up_pct cannot exceed 100%")
+        if self.lst_uncertainty_90_interval_c is not None:
+            if self.lst_source != "model_estimated":
+                raise ValueError(
+                    "lst_uncertainty_90_interval_c is only valid when lst_source='model_estimated'"
+                )
+            lo, hi = self.lst_uncertainty_90_interval_c
+            if not (math.isfinite(lo) and math.isfinite(hi)):
+                raise ValueError("lst_uncertainty_90_interval_c bounds must be finite")
+            if not (-30.0 <= lo <= 80.0 and -30.0 <= hi <= 80.0):
+                raise ValueError("lst_uncertainty_90_interval_c bounds must be within [-30, 80]°C")
+            if not (lo <= self.land_surface_temp_c <= hi):
+                raise ValueError(
+                    "lst_uncertainty_90_interval_c must satisfy lower <= land_surface_temp_c <= upper"
+                )
         return self
 
 
